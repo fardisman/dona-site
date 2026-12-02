@@ -9,7 +9,7 @@
 <link rel="icon" href="/assets/logo-oval.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter+Tight:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=18">
+<link rel="stylesheet" href="/css/site.css?v=20">
 </head>
 <body data-page="cart">
 <main>
@@ -43,7 +43,7 @@
  </section>
 </main>
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
-<script src="/js/site.js?v=12"></script>
+<script src="/js/site.js?v=20"></script>
 <script>
 (function(){
 const D=window.DONA,{$,$$,HE,T,BOXC,cart}=D;
@@ -51,7 +51,7 @@ const NM=Object.fromEntries(HE.map(c=>[c.k,c.name]));
 try{const s=JSON.parse(localStorage.getItem('dona-contact2')||'{}');$('#c-name').value=s.name||'';$('#c-ct').value=s.ct||'';$('#c-addr').value=s.addr||''}catch(e){}
 const WALL={white:['#e9e3d8','#d9d2c4','#cfc8b8'],black:['#2a2c31','#1c1d20','#141518'],red:['#d8503c','#c93a27','#a82d1d']};
 function box3d(it){const col=['white','black','red'].includes(it.col)?it.col:'black';
- return `<div class="mvw"><model-viewer src="/models/box-${col}.glb" alt="DONA HIGH-END" camera-controls auto-rotate rotation-per-second="18deg" interaction-prompt="none" shadow-intensity="1" exposure="1.05" camera-orbit="30deg 62deg auto" disable-zoom touch-action="pan-y"></model-viewer><p class="hint3">${T('Потяните, чтобы повернуть','Drag to turn','Aylantirish uchun torting')}</p></div>`}
+ return `<div class="mvw"><model-viewer loading="lazy" src="/models/box-${col}.glb" alt="DONA HIGH-END" camera-controls auto-rotate rotation-per-second="18deg" interaction-prompt="none" shadow-intensity="1" exposure="1.05" camera-orbit="30deg 62deg auto" disable-zoom touch-action="pan-y"></model-viewer><p class="hint3">${T('Потяните, чтобы повернуть','Drag to turn','Aylantirish uchun torting')}</p></div>`}
 function initTurn(){document.querySelectorAll('[data-turn]').forEach(t=>{if(t._on)return;t._on=1;const im=t.querySelector('img'),n=36,src=i=>`/media/lsbox/${String(i).padStart(2,'0')}.webp?v=8`;
  for(let i=0;i<n;i++){const p=new Image();p.src=src(i)}
  let f=5,drag=0,x=0,idle=0;const set=()=>{im.src=src(((Math.round(f)%n)+n)%n)};

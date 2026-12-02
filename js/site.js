@@ -101,11 +101,14 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
  const field = (x,y) => { let a = Math.sin(x*.0021/d + y*.0013/d)*1.3 + Math.cos(y*.0027/d - x*.0009/d)*1.1; for (const [vx,vy,R] of VV) { const dx=x-vx, dy=y-vy, w=Math.exp(-(dx*dx+dy*dy)/(R*R)); if (w>.02) a = a*(1-w) + (Math.atan2(dy,dx)+Math.PI/2+.25)*w } return a };
  const cols = ['#fbefdc','#f0d3a8','#dfa96a','#b06d3a','#7b4422'];
  const spawn = p => { p.x=Math.random()*W; p.y=Math.random()*Hh; p.life=60+Math.random()*120; p.c=cols[Math.floor(Math.random()*cols.length)]; p.w=(1.5+Math.random()*2.2)*d; return p };
- const size = () => { d=1; W=cv.width=Math.round(innerWidth*d); Hh=cv.height=Math.round(innerHeight*d); VV=V(); P=Array.from({length:Math.round(innerWidth*innerHeight/(LOWP?9000:5200))},()=>spawn({})) };
+ /* drawn at reduced resolution and upscaled by the GPU: same look, a fraction of the pixel work */
+ const size = () => { d=LOWP?.5:.6; W=cv.width=Math.round(innerWidth*d); Hh=cv.height=Math.round(innerHeight*d); VV=V(); P=Array.from({length:Math.min(LOWP?140:260,Math.round(innerWidth*innerHeight/(LOWP?9000:5200)))},()=>spawn({})) };
  size(); addEventListener('resize', size);
  let vis = true; document.addEventListener('visibilitychange', () => vis = !document.hidden);
- let odd = 0; (function tick(){ if (vis && (!LOWP || (odd ^= 1))) { ctx.globalCompositeOperation='destination-out'; ctx.fillStyle='rgba(0,0,0,.08)'; ctx.fillRect(0,0,W,Hh); ctx.globalCompositeOperation='source-over'; ctx.lineCap='round';
-  for (const p of P) { const a=field(p.x,p.y), nx=p.x+Math.cos(a)*1.6*d, ny=p.y+Math.sin(a)*1.6*d; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(nx,ny); ctx.strokeStyle=p.c; ctx.globalAlpha=Math.min(1,p.life/40)*.75; ctx.lineWidth=p.w; ctx.stroke(); p.x=nx; p.y=ny; if (--p.life<0||nx<0||ny<0||nx>W||ny>Hh) spawn(p) } ctx.globalAlpha=1 }
+ let lastT = 0, scrolling = 0; addEventListener('scroll', () => { scrolling = performance.now(); }, {passive: true});
+ /* 30 fps is plenty for slow strokes; drawing pauses while the page scrolls so scrolling stays smooth */
+ (function tick(t){ if (vis && t - lastT > 32 && t - scrolling > 120) { lastT = t; ctx.globalCompositeOperation='destination-out'; ctx.fillStyle='rgba(0,0,0,.075)'; ctx.fillRect(0,0,W,Hh); ctx.globalCompositeOperation='source-over'; ctx.lineCap='round';
+  for (const p of P) { const a=field(p.x,p.y), nx=p.x+Math.cos(a)*3.2*d, ny=p.y+Math.sin(a)*3.2*d; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(nx,ny); ctx.strokeStyle=p.c; ctx.globalAlpha=Math.min(1,p.life/40)*.75; ctx.lineWidth=p.w; ctx.stroke(); p.x=nx; p.y=ny; if ((p.life-=2)<0||nx<0||ny<0||nx>W||ny>Hh) spawn(p) } ctx.globalAlpha=1 }
   requestAnimationFrame(tick) })();
 }
 
@@ -164,9 +167,12 @@ function reveal() {
  $$('.rv').forEach(e => io.observe(e));
 }
 
+/* pause decorative animation for blocks that are off screen */
+const offIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), {rootMargin: '120px'}) : null;
+function watchOff() { if (offIO) document.querySelectorAll('.lsset,.vstage').forEach(el => offIO.observe(el)); }
 window.DONA = {$, $$, T, HE, BOXC, cart, toast, reduce, spins, get lang() { return lang; }, setLang, collect};
 document.addEventListener('DOMContentLoaded', () => {
- spins(); reveal(); collect(); setLang(lang);
+ spins(); reveal(); collect(); setLang(lang); watchOff();
  /* music starts by itself; if the browser blocks sound until the first touch, it starts on the first touch, click, key or scroll */
  let pref = '1'; try { pref = sessionStorage.getItem('dona-music') || '1'; } catch (e) {}
  if (pref === '1') {
