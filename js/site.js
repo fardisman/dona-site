@@ -170,9 +170,20 @@ function reveal() {
 /* pause decorative animation for blocks that are off screen */
 const offIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), {rootMargin: '120px'}) : null;
 function watchOff() { if (offIO) document.querySelectorAll('.lsset,.vstage').forEach(el => offIO.observe(el)); }
+/* soft 3D tilt for the collection cards, driven by the pointer, one rAF per move */
+function tilt() {
+ if (reduce || !matchMedia('(hover:hover)').matches) return;
+ document.querySelectorAll('.lines-sec .line').forEach(c => {
+  let raf = 0, x = .5, y = .5;
+  const draw = () => { raf = 0; c.style.transform = `perspective(900px) rotateX(${(.5 - y) * 7}deg) rotateY(${(x - .5) * 9}deg) translateY(-3px)`; c.style.setProperty('--mx', x * 100 + '%'); c.style.setProperty('--my', y * 100 + '%'); };
+  c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); x = (e.clientX - r.left) / r.width; y = (e.clientY - r.top) / r.height; if (!raf) raf = requestAnimationFrame(draw); });
+  c.addEventListener('pointerleave', () => { cancelAnimationFrame(raf); raf = 0; c.style.transition = 'transform .6s cubic-bezier(.16,1,.3,1)'; c.style.transform = ''; setTimeout(() => c.style.transition = '', 600); });
+ });
+}
 window.DONA = {$, $$, T, HE, BOXC, cart, toast, reduce, spins, get lang() { return lang; }, setLang, collect};
 document.addEventListener('DOMContentLoaded', () => {
- spins(); reveal(); collect(); setLang(lang); watchOff();
+ spins(); reveal(); collect(); setLang(lang); watchOff(); tilt();
+ if (document.querySelector('.lines-sec') && !reduce) { document.body.classList.add('home-in'); document.querySelectorAll('.lines-sec .rv').forEach(el => el.classList.add('in')); }
  /* music starts by itself; if the browser blocks sound until the first touch, it starts on the first touch, click, key or scroll */
  let pref = '1'; try { pref = sessionStorage.getItem('dona-music') || '1'; } catch (e) {}
  if (pref === '1') {

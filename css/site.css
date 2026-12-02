@@ -365,3 +365,30 @@ button,.btn,.vtabs button,.seg button,.qty button,.lang button,.flav,.slot{trans
 footer,.tc-sec,#hbox3d,#shake{content-visibility:auto;contain-intrinsic-size:auto 700px}
 img{content-visibility:auto}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ===== motion v21 ===== */
+/* smooth cross-page transition (Chrome, Edge, Safari 18+); the nav stays put */
+@view-transition{navigation:auto}
+nav.top,.nav{view-transition-name:nav}
+::view-transition-old(root){animation:vtOut .32s cubic-bezier(.4,0,1,1) both}
+::view-transition-new(root){animation:vtIn .55s cubic-bezier(.16,1,.3,1) both}
+@keyframes vtOut{to{opacity:0;transform:scale(.985);filter:blur(4px)}}
+@keyframes vtIn{from{opacity:0;transform:scale(1.015);filter:blur(6px)}}
+/* home: one orchestrated entrance — wordmark settles, then the two collections arrive and their candies drop in */
+.home-in .hero .where,.home-in .hero h1,.home-in .hero .tag,.home-in .hero .sub{animation:riseIn .9s cubic-bezier(.16,1,.3,1) both}
+.home-in .hero h1{animation-name:markIn;animation-duration:1.3s}
+.home-in .hero .tag{animation-delay:.35s}.home-in .hero .sub{animation-delay:.5s}
+.home-in .lines-sec .line{animation:riseIn 1s cubic-bezier(.16,1,.3,1) backwards}
+.home-in .lines-sec .line.he{animation-delay:.7s}.home-in .lines-sec .line.lsm{animation-delay:.82s}
+.home-in .lines-sec .lp{opacity:0;animation:dropIn .7s cubic-bezier(.34,1.56,.64,1) forwards,lpj 3.2s ease-in-out infinite}
+.home-in .lines-sec .lp:nth-child(1){animation-delay:1.05s,1.8s}.home-in .lines-sec .lp:nth-child(2){animation-delay:1.15s,2.1s}
+.home-in .lines-sec .lp:nth-child(3){animation-delay:1.25s,2.4s}.home-in .lines-sec .lp:nth-child(4){animation-delay:1.35s,2.7s}
+@keyframes riseIn{from{opacity:0;transform:translateY(22px)}}
+@keyframes markIn{from{opacity:0;letter-spacing:.3em;transform:scale(1.06);filter:blur(10px)}}
+@keyframes dropIn{0%{opacity:0;transform:translateY(-26px) scale(.9)}60%{opacity:1}100%{opacity:1;transform:none}}
+/* collection cards respond to the pointer with a soft 3D tilt and a moving sheen */
+.lines-sec .line{transform-style:preserve-3d;will-change:transform}
+.lines-sec .line::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(420px circle at var(--mx,50%) var(--my,0%),rgba(255,220,180,.13),transparent 45%);opacity:0;transition:opacity .4s}
+.lines-sec .line:hover::after{opacity:1}
+.lines-sec .line:hover{border-color:rgba(240,196,138,.35);box-shadow:0 30px 60px -30px rgba(0,0,0,.9),0 0 0 1px rgba(240,196,138,.12)}
+@media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
