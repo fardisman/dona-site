@@ -521,3 +521,5 @@ nav.top a{font-weight:400;letter-spacing:.06em;font-size:12.5px}
 /* the page titles never flash as plain white text: hidden until the chocolate draws them (shown again if that fails) */
 .pre-choco .ttlhero h1,.has-choco .ttlhero h1{color:transparent;-webkit-text-fill-color:transparent;text-shadow:none}
 .has-choco .ttlhero h1.tfail{color:var(--cream);-webkit-text-fill-color:currentColor}
+/* more air between the candy and the foil / cut switch */
+.vtabs{margin-top:clamp(28px,4.5vw,56px)!important}
