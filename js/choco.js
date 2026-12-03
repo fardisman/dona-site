@@ -139,13 +139,21 @@ void main(){
  let emerging = [];
  const SHAPE = src => /lh-sq|lsp-sq/.test(src) ? [1, .32] : /lh-br|lsp-br/.test(src) ? [1, .45] : [0, 0];
  window.DONA_CHOCO = {
-  emerge(imgs) {
+  /* front collection rises out of the chocolate; the others wait beside it, half-sunk */
+  emerge(imgs, waiting) {
    const now = performance.now();
-   emerging = [...imgs].slice(0, 8).map((el, i) => {
-    el.classList.remove('emerge'); el.classList.add('sunk'); void el.offsetWidth;
-    const at = now + 150 + i * 140; el.style.setProperty('--rd', ((at - now + 950) / 1000) + 's'); el.classList.add('emerge');
+   const front = [...imgs].slice(0, 5).map((el, i) => {
+    el.classList.remove('emerge', 'wait'); el.classList.add('sunk'); void el.offsetWidth;
+    const at = now + 450 + i * 140; el.style.setProperty('--rd', ((at - now + 950) / 1000) + 's'); el.classList.add('emerge');
     return { el, at, shape: SHAPE(el.getAttribute('src') || '') };
    });
+   const prevFront = new Set(emerging.filter(c => !c.wait).map(c => c.el));
+   const back = [...(waiting || [])].slice(0, 8 - front.length).map(el => {
+    el.classList.remove('emerge', 'sunk'); el.classList.add('wait');
+    /* the collection that just left the front sinks back into the chocolate instead of jumping */
+    return { el, wait: true, from: prevFront.has(el) ? now : 0, shape: SHAPE(el.getAttribute('src') || '') };
+   });
+   emerging = front.concat(back);
   }
  };
  const prog = k => { if (k <= 0) return 0; if (k < 1.05) return 1 - Math.pow(1 - k / 1.05, 3); const u = Math.min(1, (k - 1.05) / .9); return 1 - .55 * u * u * (3 - 2 * u); };
@@ -176,7 +184,9 @@ void main(){
   for (const c of emerging) {
    if (cn >= 8) break;
    const r = c.el.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50 || !r.width) continue;
-   const ins = .07, k = (t - c.at) / 1000, pv = reduce ? .45 : prog(k);
+   const ins = .07, k = (t - (c.at || 0)) / 1000;
+   let pv = reduce ? .45 : prog(k);
+   if (c.wait) { const u = c.from ? Math.min(1, (t - c.from) / 900) : 1; pv = .45 + (.3 - .45) * u; }   /* waiting: low, half-sunk */
    const w = r.width * (1 - 2 * ins), h = r.height * (1 - 2 * ins), cx = r.left + r.width * (.5 + .015), cy = r.top + r.height * (.5 + .02);
    cbA.set([cx * scale, (innerHeight - cy) * scale, w / 2 * scale, h / 2 * scale], cn * 4);
    cpA.set([c.shape[0], pv, c.shape[1], 0], cn * 4); cn++;

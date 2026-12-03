@@ -485,3 +485,10 @@ nav.top a{font-weight:400;letter-spacing:.06em;font-size:12.5px}
 .candy .name{font:400 clamp(32px,4.2vw,58px)/1.05 var(--disp);letter-spacing:-.02em}
 .lines-sec .line h3{font-weight:400;letter-spacing:.01em}
 .has-choco .lines-sec .line .txt{background:linear-gradient(transparent,rgba(26,10,4,.55) 30%);border-radius:0 0 inherit inherit}
+/* the waiting collection sits beside the front one, half-sunk in the chocolate */
+.lines-sec .lines.car{max-width:860px;overflow:visible}
+.has-choco .lines-sec .lp.wait{opacity:.55;filter:brightness(.62) sepia(.35);transition:opacity .9s ease,filter .9s ease;animation:lpj 3.2s ease-in-out infinite}
+.has-choco .home-in .lines-sec .lp.wait{opacity:.55;animation:lpj 3.2s ease-in-out infinite}
+.has-choco .lines-sec .line:not(.on) .txt{opacity:.55}
+.has-choco .lines-sec .line:not(.on){border-color:rgba(240,196,138,.06)}
+@media(max-width:760px){.lines-sec .lines.car{max-width:100%;overflow:hidden;padding:0 4vw}}
