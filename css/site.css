@@ -440,3 +440,4 @@ nav.top,.nav{view-transition-name:nav}
 .lsmv{display:block;width:100%;aspect-ratio:4/3;height:auto;background:transparent;--poster-color:transparent}
 /* the white wordmark gives way to the chocolate relief, then returns as a faint glint for legibility */
 .emboss .hero h1 img{opacity:0}
+.has-choco .hero h1 img{width:clamp(300px,62vw,920px)}
