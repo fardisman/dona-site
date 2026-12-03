@@ -19,6 +19,7 @@ uniform sampler2D MS; uniform sampler2DArray FA;
 /* up to 3 candies drawn into the chocolate (magnet + foil candies): SR ellipse centre/half size, SW (visible radius, film edge,
    film amount, rest radius), SX (lift, texture layer or -1 for the magnet sprite, seconds since landing, presence), SU ellipse in the image */
 uniform sampler2D TX; uniform vec4 TR; uniform vec4 TA; uniform vec4 TB;
+uniform vec4 MX;   /* magnet: cleared field radius (px), candy opacity, seconds since it landed, height while falling */
 uniform vec4 SR[3]; uniform vec4 SW[3]; uniform vec4 SX[3]; uniform vec4 SU[3]; uniform int SN;
 /* integer hash: stays exact however long the page is open (float hashes drift into visible blocks over time) */
 float h21(vec2 p){ p = mod(p, 1024.); p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }   /* cell ids wrapped: stays exact however long the page is open */
@@ -79,9 +80,27 @@ vec3 drop(vec3 cc, vec2 f, int i){
  if (hs.x <= 0. || abs(dv.x) > hs.x*2.4 || abs(dv.y) > hs.y*2.4) return cc;
  float lift = max(X.x, 0.), aa = 1.3/hs.x;
  float an = atan(dv.y, dv.x), dd = length(dv/hs);
+ vec2 nd = dv/max(length(dv), 1e-3);
+ if (X.y < 0. && MX.x > 1.) {
+  /* the magnet pushes the chocolate aside: a clean, dark magnetic field opens up, with filings drawn by the field lines */
+  float rr = length(dv)/MX.x;
+  float edge = rr + .03*sin(an*7. + T*1.3) + .025*n(vec2(an*2.5 + 4., T*.35));
+  float inside = smoothstep(1., .975, edge);
+  vec3 gold = vec3(.86, .63, .34);
+  vec3 fs = vec3(.075, .058, .05)*(1.15 - .55*rr*rr);
+  float rad = pow(abs(sin(an*54. + 1.8*n(vec2(an*5., rr*3.)))), 22.)*smoothstep(.12, .45, rr)*(1. - smoothstep(.7, 1., rr));
+  float ring = pow(abs(sin(rr*28. - T*.6)), 16.)*smoothstep(.1, .35, rr);
+  fs += gold*(.22*rad + .025*ring)*(1. - .45*rr);
+  fs += gold*.12*exp(-rr*rr*9.);                                         /* faint glow at the pole */
+  if (MX.z >= 0.) { float pr = .25 + MX.z*.9; fs += gold*.7*exp(-sq((rr - pr)/.045))*exp(-MX.z*1.4); }   /* field pulses as the candy lands */
+  float shd = length((dv - vec2(1., -1.)*hs.x*(.06 + .5*MX.w))/(hs.x*(1. + .45*MX.w)));
+  fs *= 1. - (.62 - .3*MX.w)*MX.y*smoothstep(1.05, .55, shd);             /* candy's shadow: wide and soft while it falls */
+  cc = mix(cc, fs, inside);
+  cc += vec3(1., .86, .7)*.4*exp(-sq((edge - 1.02)/.022))*max(0., dot(nd, vec2(-.6, .8)));   /* glossy chocolate wall */
+  cc *= 1. - .35*exp(-sq((edge - .975)/.03));                             /* its shadow on the field */
+ }
  float kk = 1. - smoothstep(.96, 1., W.x);
  float vr = W.x + (.012*sin(an*5. + T*1.7 + float(i)) + .008*sin(an*11. - T*2.3))*kk + (1. - kk)*.8;
- vec2 nd = dv/max(length(dv), 1e-3);
  float sdd = length((dv - vec2(1., -1.)*hs*.14*lift)/(hs*(1. + .2*lift)));
  cc *= 1. - .3*X.w*smoothstep(0., .3, lift)*smoothstep(1.05 + .2*lift, .7, sdd);
  float on = kk*smoothstep(.0, .08, W.x);
@@ -93,6 +112,7 @@ vec3 drop(vec3 cc, vec2 f, int i){
  vec2 gdx = vec2(U.z/hs.x, 0.), gdy = vec2(0., -U.w/hs.y);   /* exact gradients: no mip jumps at the sprite's edge */
  vec4 sp = X.y < 0. ? textureGrad(MS, uv, gdx, gdy) : textureGrad(FA, vec3(uv, X.y), gdx, gdy);
  sp *= smoothstep(0., .004, min(min(uv.x, uv.y), min(1. - uv.x, 1. - uv.y)));
+ if (X.y < 0. && MX.x > 1.) sp *= MX.y;
  if (sp.a < .003) return cc;
  vec3 c = min(sp.rgb/sp.a*1.22 + .03, 1.);
  c *= mix(vec3(1.), vec3(.6, .42, .28), .4*kk*exp(-max(vr - dd, 0.)/.06));
@@ -240,6 +260,7 @@ void main(){
  const la = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
  const uLR = gl.getUniformLocation(pr, 'LR'), uLP = gl.getUniformLocation(pr, 'LP'), uMF = gl.getUniformLocation(pr, 'MF');
  const uCB = gl.getUniformLocation(pr, 'CB'), uCP = gl.getUniformLocation(pr, 'CP'), uCN = gl.getUniformLocation(pr, 'CN');
+ const uMX = gl.getUniformLocation(pr, 'MX');
  const uSR = gl.getUniformLocation(pr, 'SR'), uSW = gl.getUniformLocation(pr, 'SW'), uSX = gl.getUniformLocation(pr, 'SX'), uSU = gl.getUniformLocation(pr, 'SU'), uSN = gl.getUniformLocation(pr, 'SN');
  const sR = new Float32Array(12), sW = new Float32Array(12), sX = new Float32Array(12), sU = new Float32Array(12);
  const land = new Map(), prevL = new Map();
@@ -490,8 +511,20 @@ void main(){
   if (mgEl) {
    const r = mgEl.getBoundingClientRect();
    if (r.bottom > -40 && r.top < innerHeight + 40 && r.width) {
-    const [L, ph] = cyc(t, 4200, 0), w = r.width;
-    slot('mg', t, r.left + w / 2, r.top + r.height / 2, w * .5, w * mgAsp * .5, L, ph, 1, mgOn ? -1 : null, [.5, .5, .5, .5]);
+    /* the chocolate is pushed aside, a clean magnetic field opens, the candy falls onto it and is held; then it lifts away
+       and the chocolate flows back */
+    const per = 6500, p = reduce ? .5 : ((t - t0) / per) % 1, w = r.width, h = w * mgAsp;
+    const eo = x => 1 - Math.pow(1 - x, 3);
+    const cr = p < .14 ? eo(p / .14) : p < .86 ? 1 : 1 - sm(.86, 1, p);
+    const fall = p < .16 ? 0 : p < .32 ? (p - .16) / .16 : 1;
+    const lift = p < .32 ? 1 - fall * fall : p < .74 ? 0 : sm(.74, .9, p);
+    const alpha = p < .16 ? 0 : p < .2 ? (p - .16) / .04 : p < .78 ? 1 : 1 - sm(.8, .9, p);
+    const sc = 1 + .55 * lift + (p > .32 && p < .74 ? .008 * Math.sin((p - .32) * 40) * Math.exp(-(p - .32) * 12) : 0);
+    const s = scale, cx = (r.left + w / 2) * s, cy = (innerHeight - r.top - r.height / 2) * s, FR = w * .5 * 1.75 * s * cr, i4 = sn * 4;
+    if (sn < 3 && mgOn) {
+     sR.set([cx, cy, w * .5 * sc * s, h * .5 * sc * s], i4); sW.set([2, 1, 0, FR], i4); sX.set([0, -1, -1, cr], i4); sU.set([.5, .5, .5, .5], i4); sn++;
+     gl.uniform4f(uMX, FR, alpha, p >= .32 ? (p - .32) * per / 1000 : -1, lift);
+    } else gl.uniform4f(uMX, 0, 0, -1, 0);
    }
   }
   if (tOn) {
