@@ -111,6 +111,8 @@ vec2 tsm(vec2 fc){ vec2 u = (fc - TR.xy)/TR.zw; if (u.x < 0. || u.y < 0. || u.x 
 float ttl(vec2 fc){
  if (TR.z <= 0.) return 0.;
  vec2 v = tsm(fc); float h;
+ vec2 qq = (fc - TR.xy - TR.zw*.5)/vec2(TR.z*.4, TR.w*.55);
+ if (dot(qq, qq) > 10.5) return 0.;                    /* far from the title: nothing to add (cheap early out) */
  float on = smoothstep(.25, 0., TA.y);
  if (TA.x < 1.5 && TA.w <= 0.) h = on*.4*v.g*(1. - clamp((TA.z - .7)/.4, 0., 1.));
  else h = on*(.32 + .3*TA.w)*v.g*(1. - smoothstep(.75, 1., TA.w));
@@ -137,8 +139,9 @@ void main(){
  vec2 q = vec2(fbm(p + vec2(0., t)), fbm(p + vec2(5.2, 1.3) - t*.8));
  vec2 r = vec2(fbm(p + 3.6*q + vec2(1.7, 9.2) + t*1.3), fbm(p + 3.6*q + vec2(8.3, 2.8) - t*1.1));
  vec2 pw = p + 3.2*r; float e = 1.6/R.y;
+ float m0;
  { vec2 fc0 = gl_FragCoord.xy; float px0 = max(1., R.y/700.)*3.;
-   float m0 = obj(fc0), gx = obj(fc0+vec2(px0,0.)) - obj(fc0-vec2(px0,0.)), gy = obj(fc0+vec2(0.,px0)) - obj(fc0-vec2(0.,px0));
+   m0 = obj(fc0); float gx = obj(fc0+vec2(px0,0.)) - obj(fc0-vec2(px0,0.)), gy = obj(fc0+vec2(0.,px0)) - obj(fc0-vec2(0.,px0));
    float k0 = 1.;
    pw -= vec2(gx, gy) * (.75 + .35*sin(T*.9)) * k0;                  /* flow bends around the shape */
    pw += vec2(-gy, gx) * .6 * k0 * (.6 + .4*sin(T*.7 + fc0.x*.004));   /* and swirls along its edges */
@@ -147,7 +150,7 @@ void main(){
  /* folds of melted chocolate: soft ridges where the flow piles up */
  /* DONA rises out of the chocolate: a rounded relief from the logo, the flow calms on top of it */
  vec2 fc = gl_FragCoord.xy; float px = max(1.5, R.y/520.);
- float m = obj(fc), mx = m + .5*(obj(fc + vec2(px,0.)) - obj(fc - vec2(px,0.))), my = m + .5*(obj(fc + vec2(0.,px)) - obj(fc - vec2(0.,px)));   /* central differences: smooth, no stair-steps */
+ float m = m0, mx = m + .5*(obj(fc + vec2(px,0.)) - obj(fc - vec2(px,0.))), my = m + .5*(obj(fc + vec2(0.,px)) - obj(fc - vec2(0.,px)));   /* central differences: smooth, no stair-steps */
  /* thick, inflated chocolate letters standing out of the pool, coated by the same glossy flow */
  float A = 5.5 * e;
  float calm = 1. - smoothstep(.3, .85, m) * .72;
