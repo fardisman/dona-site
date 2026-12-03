@@ -576,7 +576,7 @@ void main(){
     const sc = 1 + .55 * lift + (p > .32 && p < .74 ? .008 * Math.sin((p - .32) * 40) * Math.exp(-(p - .32) * 12) : 0);
     const s = scale, cx = (r.left + w / 2) * s, cy = (innerHeight - r.top - r.height / 2) * s, FR = w * .5 * 1.75 * s * cr, i4 = sn * 4;
     if (sn < 3 && mgOn) {
-     sR.set([cx, cy, w * .5 * sc * s, h * .5 * sc * s], i4); sW.set([2, 1, 0, FR], i4); sX.set([0, -1, -1, cr], i4); sU.set([.5, .5, .5, .5], i4); sn++;
+     sR.set([cx, cy, w * .42 * sc * s, h * .42 * sc * s], i4); sW.set([2, 1, 0, FR], i4); sX.set([0, -1, -1, cr], i4); sU.set(/topx-/.test(mgEl.src) ? FU : [.5, .5, .5, .5], i4); sn++;
      gl.uniform4f(uMX, FR, alpha, p >= .32 ? (p - .32) * per / 1000 : -1, lift);
     } else gl.uniform4f(uMX, 0, 0, -1, 0);
    }
