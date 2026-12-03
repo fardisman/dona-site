@@ -172,10 +172,14 @@ void main(){
  for (int i = 0; i < 3; i++) { if (i >= SN) break; o.rgb = drop(o.rgb, gl_FragCoord.xy, i); }
  if (TR.z > 0.) {
   vec2 f = gl_FragCoord.xy, u = (f - TR.xy)/TR.zw;
-  if (TA.y > 0.) o.rgb *= 1. - .55*TB.y*(1. - .55*TA.y)*tsm(f + vec2(-.6, .9)*TR.w*.35*TA.y).g;   /* shadow of the falling title */
+  /* seen from straight above: the letters' only depth cue on the chocolate is their shadow, long and soft while they fall,
+     short and close once they lie on it */
+  float gone = 1. - smoothstep(.5, 1., max(clamp((TA.z - .7)/.4, 0., 1.), TA.w));
+  float shd = tsm(f + vec2(-.6, .9)*TR.w*(.03 + .38*TA.y)).g;
+  o.rgb *= 1. - (TA.x < 1.5 ? .5 : .28)*TB.y*(1. - .5*TA.y)*gone*shd;
   if (u.x > 0. && u.y > 0. && u.x < 1. && u.y < 1.) {
    vec2 v = texture(TX, vec2(u.x, 1. - u.y)).rg;
-   /* solid 3D letters: bevelled face lit like the chocolate, and an extruded side going down-right */
+   /* letters seen from above: bevelled face lit like the chocolate */
    float ep = 1.5;
    float gx = tsm(f + vec2(ep, 0.)).g - tsm(f - vec2(ep, 0.)).g, gy = tsm(f + vec2(0., ep)).g - tsm(f - vec2(0., ep)).g;
    vec3 Nt = normalize(vec3(-gx, -gy, .09));
@@ -199,12 +203,6 @@ void main(){
     tc = mix(tc, wet, soak);
     tc = mix(tc, vec3(.16, .07, .03), .55*tide);                           /* dark tide line at the front */
    }
-   float dep = TR.w*.05*(TA.x < 1.5 ? 1. - .85*dis : 1. - .9*TA.w), side = 0., sl = 0.;
-   for (int j = 1; j <= 10; j++) { float fj = float(j)/10.; float a = tsm(f - vec2(-.55, .83)*dep*fj).r; if (a > side) { side = a; sl = fj; } }
-   side *= 1. - v.r;
-   vec3 scol = mix(vec3(.78, .66, .52), vec3(.38, .26, .17), sl);           /* side face darkens with depth */
-   if (TA.x < 1.5) { scol = mix(scol, vec3(.2, .09, .04)*(1.2 - .5*sl), smoothstep(.0, .6, ab)); o.rgb = mix(o.rgb, scol, side*TB.y*smoothstep(1., .5, dis)); }
-   else o.rgb *= 1. - .22*side*TB.y*(1. - smoothstep(.15, .7, TA.w));   /* glass: only a faint edge of its thickness */
    float vis, fr;
    o.rgb *= 1. - .28*TB.y*v.g*(1. - v.r)*smoothstep(.3, 0., TA.y)*(1. - smoothstep(.6, 1., max(TA.z, TA.w)));           /* the letters sit in the chocolate */
    if (TA.x < 1.5) {                                                       /* sinks: the chocolate closes over the strokes from their edges inward */
@@ -500,7 +498,9 @@ void main(){
    } else {                                               /* glass: scrolling floods it with chocolate */
     flood = Math.min(1, Math.max(0, scrollY / (innerHeight * .55)));
    }
-   const w = tW * sc, h = tH * sc, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+   const fl2 = reduce ? 0 : 1 - lift;                     /* once it lies on the chocolate it rides the flow a little */
+   sc *= 1 + .006 * fl2 * Math.sin(k * .8);
+   const w = tW * sc, h = tH * sc, cx = r.left + r.width / 2 + fl2 * 3 * Math.sin(k * .37), cy = r.top + r.height / 2 + fl2 * 2 * Math.cos(k * .29);
    if (r.bottom + tPad > -20 && r.top - tPad < innerHeight + 20) {
     gl.uniform4f(uTR, (cx - w / 2) * s, (innerHeight - cy - h / 2) * s, w * s, h * s);
     gl.uniform4f(uTA, tMode, lift, sink, flood);
