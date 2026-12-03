@@ -474,8 +474,8 @@ void main(){
    img.style.setProperty('--em', rv.toFixed(3)); img.style.setProperty('--ml', ml.toFixed(3));
    /* the drawn candy inside the contained image */
    const nw = img.naturalWidth || 4, nh = img.naturalHeight || 3, k = Math.min(r.width / nw, r.height / nh), w = nw * k, h = nh * k;
-   const cut = img.closest('.cut3d') !== null, ix = cut ? .04 : .1, iy = cut ? .05 : .12;
-   const cx = r.left + r.width / 2, cy = r.top + r.height / 2 + h * (cut ? .04 : .1);
+   const cut = img.closest('.cut3d') !== null, ph = /photo-/.test(img.src), ix = cut ? .04 : ph ? .19 : .1, iy = cut ? .05 : ph ? .09 : .12;   /* photo-: real foil photos */
+   const cx = r.left + r.width / 2, cy = r.top + r.height / 2 + h * (cut ? .04 : ph ? -.03 : .1);
    cbA.set([cx * scale, (innerHeight - cy) * scale, w * (.5 - ix) * scale, h * (.5 - iy) * scale], cn * 4);
    cpA.set([0, reduce ? .45 : bump, 0, ml], cn * 4); cn++;
   }
