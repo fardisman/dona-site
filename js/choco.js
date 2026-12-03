@@ -110,11 +110,11 @@ vec2 tsm(vec2 fc){ vec2 u = (fc - TR.xy)/TR.zw; if (u.x < 0. || u.y < 0. || u.x 
 float ttl(vec2 fc){
  if (TR.z <= 0.) return 0.;
  vec2 v = tsm(fc); float h;
- if (TA.x < 1.5) {
-  h = smoothstep(.25, 0., TA.y)*.4*v.g*(1. - TA.z);
-  vec2 q = (fc - TR.xy - TR.zw*.5)/vec2(TR.z*.4, TR.w*.55); float d = length(q), tau = TB.x, ring = tau*1.5 + .55;
-  h += .38*exp(-tau*1.1)*sin((d - ring)*9.)*exp(-(d - ring)*(d - ring)*2.)*step(0., tau)*smoothstep(3.2, 2.2, d);
- } else h = (.32 + .3*TA.w)*v.g*(1. - smoothstep(.75, 1., TA.w));
+ float on = smoothstep(.25, 0., TA.y);
+ if (TA.x < 1.5) h = on*.4*v.g*(1. - TA.z);
+ else h = on*(.32 + .3*TA.w)*v.g*(1. - smoothstep(.75, 1., TA.w));
+ vec2 q = (fc - TR.xy - TR.zw*.5)/vec2(TR.z*.4, TR.w*.55); float d = length(q), tau = TB.x, ring = tau*1.5 + .55;
+ h += .38*exp(-tau*1.1)*sin((d - ring)*9.)*exp(-(d - ring)*(d - ring)*2.)*step(0., tau)*smoothstep(3.2, 2.2, d);
  return h*TB.y;
 }
 float obj(vec2 fc){ return max(lg(fc), CN > 0 ? candy(fc) : 0.) + mag(fc) + ttl(fc); }
@@ -122,6 +122,12 @@ out vec4 o;
 float fbm(vec2 p){ float v=0., a=.5; mat2 r=mat2(.8,.6,-.6,.8); for(int k=0;k<${PHONE ? 3 : 4};k++){ v+=a*n(p); p=r*p*2.03+3.1; a*=.5; } return v; }
 void main(){
  vec2 uv = gl_FragCoord.xy / R.y;
+ if (TR.z > 0. && TA.x > 1.5) {                       /* glass letters bend the chocolate behind them */
+  vec2 f0 = gl_FragCoord.xy, v0 = tsm(f0);
+  if (v0.r > .01) { float ep0 = 1.5;
+   vec2 g0 = vec2(tsm(f0 + vec2(ep0, 0.)).g - tsm(f0 - vec2(ep0, 0.)).g, tsm(f0 + vec2(0., ep0)).g - tsm(f0 - vec2(0., ep0)).g);
+   uv += (g0*9. - vec2(.0, .012)*v0.g)*v0.r*TB.y*(1. - smoothstep(.1, .6, TA.w)); }
+ }
  vec2 p = uv*.8 + vec2(0., S.y*.00035);            /* the surface drifts gently as the page scrolls */
  /* pointer smears the chocolate: a soft swirl that fades after the pointer stops */
  vec2 d = p - (M.xy/R.y*.8 + vec2(0., S.y*.00035)); float w = exp(-dot(d,d)*9.)*M.z;
@@ -179,7 +185,8 @@ void main(){
    for (int j = 1; j <= 10; j++) { float fj = float(j)/10.; float a = tsm(f - vec2(-.55, .83)*dep*fj).r; if (a > side) { side = a; sl = fj; } }
    side *= 1. - v.r;
    vec3 scol = mix(vec3(.78, .66, .52), vec3(.38, .26, .17), sl);           /* side face darkens with depth */
-   o.rgb = mix(o.rgb, scol, side*TB.y*(TA.x < 1.5 ? smoothstep(1., .5, TA.z) : 1. - smoothstep(.15, .7, TA.w)));
+   if (TA.x < 1.5) o.rgb = mix(o.rgb, scol, side*TB.y*smoothstep(1., .5, TA.z));
+   else o.rgb *= 1. - .22*side*TB.y*(1. - smoothstep(.15, .7, TA.w));   /* glass: only a faint edge of its thickness */
    float vis, fr;
    o.rgb *= 1. - .28*TB.y*v.g*(1. - v.r)*smoothstep(.3, 0., TA.y);           /* the letters sit in the chocolate */
    if (TA.x < 1.5) {                                                       /* sinks: the chocolate closes over the strokes from their edges inward */
@@ -194,7 +201,15 @@ void main(){
     fr = exp(-pow(w/.035, 2.))*smoothstep(.05, .25, v.g)*step(.001, TA.w);
    }
    o.rgb += vec3(1., .86, .7)*.32*fr*TB.y;                                 /* glossy edge of the chocolate */
-   o.rgb = mix(o.rgb, tc, vis*TB.y);
+   if (TA.x < 1.5) o.rgb = mix(o.rgb, tc, vis*TB.y);
+   else {                                                                  /* liquid glass: clear body, bright fresnel rim, sharp highlights */
+    float fz = pow(1. - Nt.z, 1.6);
+    vec3 gcol = o.rgb*1.3 + vec3(.07, .065, .06);
+    gcol += vec3(1., .97, .93)*(1.1*fz + 1.2*spt) + vec3(.92, .96, 1.)*.38*smoothstep(.3, .05, v.g)*v.r;
+    gcol += vec3(1.)*.5*pow(max(0., dot(Nt.xy, vec2(-.6, .8))), 3.)*fz;    /* bright lit rim on the upper left */
+    gcol = mix(gcol, gcol*vec3(.92, .96, 1.04), .4*fz);                    /* cool tint at the edges, like thick glass */
+    o.rgb = mix(o.rgb, gcol, vis*TB.y);
+   }
   }
  }
 }`;
@@ -458,15 +473,15 @@ void main(){
   if (tOn) {
    const r = tEl.getBoundingClientRect(), s = scale, k = (t - tT0) / 1000;
    let sc = 1, lift = 0, sink = 0, flood = 0, fade = Math.min(1, k / .35);
-   if (tMode === 1) {                                     /* falls onto the chocolate, lands with rings, sinks as you scroll */
-    const fl = reduce ? 1 : Math.min(1, k / 1.05); lift = 1 - fl * fl;
-    if (fl >= 1 && tLand < 0) tLand = t;
-    sc = 1 + .45 * lift;
+   const fl = reduce ? 1 : Math.min(1, k / 1.05); lift = 1 - fl * fl;   /* falls onto the chocolate, lands with rings */
+   if (fl >= 1 && tLand < 0) tLand = t;
+   sc = 1 + .45 * lift;
+   if (tMode === 1) {                                     /* sinks as you scroll */
     const dip = tLand > 0 ? .13 * Math.sin(Math.min(1, (t - tLand) / 520) * Math.PI) : 0;
-    sink = Math.min(1.02, Math.max(0, scrollY / (innerHeight * .24)) + dip);
+    sink = Math.min(1.02, Math.max(0, scrollY / (innerHeight * .6)) + dip);
     sc *= 1 - .07 * Math.min(1, sink);
-   } else {                                               /* lies on the chocolate; scrolling floods it */
-    flood = Math.min(1, Math.max(0, scrollY / (innerHeight * .28)));
+   } else {                                               /* glass: scrolling floods it with chocolate */
+    flood = Math.min(1, Math.max(0, scrollY / (innerHeight * .6)));
    }
    const w = tW * sc, h = tH * sc, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
    if (r.bottom + tPad > -20 && r.top - tPad < innerHeight + 20) {
