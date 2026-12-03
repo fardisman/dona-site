@@ -91,9 +91,10 @@ function paintBG() {
   ctx.strokeStyle = col; ctx.lineWidth = (2.6 + r() * 1.8) * d; ctx.stroke(); }
  const gr = ctx.createLinearGradient(0, 0, 0, Hh); gr.addColorStop(0, 'rgba(18,8,3,.42)'); gr.addColorStop(1, 'rgba(18,8,3,.62)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, Hh);
 }
-paintBG(); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(paintBG, 250); });
+const CHOCO = document.documentElement.classList.contains('has-choco');
+if (!CHOCO) { paintBG(); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(paintBG, 250); }); }
 /* flowing brushstrokes over the painted night (as in the first sketches) */
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+if (!CHOCO && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
  const LOWP = (navigator.hardwareConcurrency || 4) <= 4 || innerWidth < 700;
  const cv = document.createElement('canvas'); cv.id = 'flow'; cv.setAttribute('aria-hidden', 'true'); paint.after(cv);
  const ctx = cv.getContext('2d'); let W, Hh, d, P = [], VV;

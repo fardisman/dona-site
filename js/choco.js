@@ -1,0 +1,77 @@
+/* DONA — living chocolate background: a glossy molten surface that slowly swirls and smears,
+   and follows the pointer. WebGL2 fragment shader, drawn at reduced resolution and upscaled. */
+(function () {
+ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const cv = document.createElement('canvas');
+ const gl = cv.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'low-power' });
+ if (!gl) return;
+ cv.id = 'choco'; cv.setAttribute('aria-hidden', 'true');
+ const VS = `#version 300 es
+in vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`;
+ const FS = `#version 300 es
+precision highp float;
+uniform vec2 R; uniform float T; uniform vec3 M; uniform vec2 S;
+out vec4 o;
+float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.);
+ return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
+float fbm(vec2 p){ float v=0., a=.5; mat2 r=mat2(.8,.6,-.6,.8); for(int k=0;k<4;k++){ v+=a*n(p); p=r*p*2.03+3.1; a*=.5; } return v; }
+void main(){
+ vec2 uv = gl_FragCoord.xy / R.y;
+ vec2 p = uv*.95 + vec2(0., S.y*.00035);            /* the surface drifts gently as the page scrolls */
+ /* pointer smears the chocolate: a soft swirl that fades after the pointer stops */
+ vec2 d = p - (M.xy/R.y*.95 + vec2(0., S.y*.00035)); float w = exp(-dot(d,d)*9.)*M.z;
+ p += vec2(-d.y, d.x)*w*1.4 + d*w*.3;
+ float t = T*.07;
+ vec2 q = vec2(fbm(p + vec2(0., t)), fbm(p + vec2(5.2, 1.3) - t*.8));
+ vec2 r = vec2(fbm(p + 3.6*q + vec2(1.7, 9.2) + t*1.3), fbm(p + 3.6*q + vec2(8.3, 2.8) - t*1.1));
+ vec2 pw = p + 3.2*r; float e = 1.6/R.y;
+ float h = fbm(pw), hx = fbm(pw + vec2(e,0.)), hy = fbm(pw + vec2(0.,e));
+ /* folds of melted chocolate: soft ridges where the flow piles up */
+ vec3 N = normalize(vec3(h - hx, h - hy, e*1.1));
+ vec3 L = normalize(vec3(-.45, .55, .7)), V = vec3(0,0,1), Hv = normalize(L+V);
+ float dif = clamp(dot(N,L), 0., 1.);
+ float spec = pow(clamp(dot(N,Hv),0.,1.), 40.);
+ float sheen = pow(clamp(dot(N,Hv),0.,1.), 8.);
+ float fres = pow(1. - clamp(N.z,0.,1.), 3.);
+ vec3 dark = vec3(.12,.05,.022), milk = vec3(.36,.18,.085), cocoa = vec3(.23,.105,.048);
+ vec3 col = mix(dark, cocoa, smoothstep(.25,.75,h));
+ col = mix(col, milk, smoothstep(.62,.95,h)*.55 + q.x*.12);
+ col *= .5 + .65*dif;
+ col += vec3(1., .84, .68)*spec*.42 + vec3(.6,.34,.18)*sheen*.16 + vec3(.4,.22,.12)*fres*.12;
+ /* keep text readable: deeper toward the edges and behind the page centre column */
+ vec2 c = gl_FragCoord.xy/R - .5; col *= 1. - dot(c,c)*.7;
+ col *= .88 - .18*exp(-c.x*c.x*14.);
+ o = vec4(pow(col, vec3(.95)), 1.);
+}`;
+ const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(x); return x; };
+ let pr;
+ try { pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw 'link'; }
+ catch (e) { console.warn('choco', e); return; }
+ gl.useProgram(pr);
+ const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+ const la = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
+ const uR = gl.getUniformLocation(pr, 'R'), uT = gl.getUniformLocation(pr, 'T'), uM = gl.getUniformLocation(pr, 'M'), uS = gl.getUniformLocation(pr, 'S');
+ const small = innerWidth < 760 || (navigator.hardwareConcurrency || 4) <= 4;
+ let scale = small ? .4 : .55, W, H;
+ const size = () => { W = cv.width = Math.max(2, Math.round(innerWidth * scale)); H = cv.height = Math.max(2, Math.round(innerHeight * scale)); gl.viewport(0, 0, W, H); gl.uniform2f(uR, W, H); };
+ document.body.prepend(cv); document.documentElement.classList.add('has-choco'); size(); addEventListener('resize', size);
+ /* pointer: position eases toward the cursor, strength rises while moving and fades when still */
+ let mx = innerWidth / 2, my = innerHeight / 2, tx = mx, ty = my, ms = 0, mt = 0;
+ addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; mt = Math.min(1, mt + .25); }, { passive: true });
+ let vis = true; document.addEventListener('visibilitychange', () => vis = !document.hidden);
+ const t0 = performance.now(); let last = 0, slow = 0;
+ function frame(t) {
+  requestAnimationFrame(frame);
+  if (!vis || t - last < 30) return;           /* ~30 fps is smooth for slow liquid */
+  const dt = t - last; last = t;
+  if (dt > 60 && ++slow > 20 && scale > .3) { scale -= .08; size(); slow = 0; }   /* weak device: drop resolution */
+  mx += (tx - mx) * .12; my += (ty - my) * .12; mt *= .94; ms += (mt - ms) * .15;
+  gl.uniform1f(uT, reduce ? 20 : (t - t0) / 1000);
+  gl.uniform3f(uM, mx * scale, (innerHeight - my) * scale, ms);
+  gl.uniform2f(uS, 0, scrollY * scale);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  if (reduce) vis = false;                      /* reduced motion: one still frame */
+ }
+ requestAnimationFrame(frame);
+})();
