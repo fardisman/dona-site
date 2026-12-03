@@ -518,3 +518,6 @@ nav.top a{font-weight:400;letter-spacing:.06em;font-size:12.5px}
 .has-choco .ttlhero{display:block;height:165svh;min-height:0;padding:0}
 .has-choco .ttlhero .stage{position:sticky;top:0;height:100svh;display:grid;place-items:center;padding:0 4vw}
 .has-choco .ttlhero + .phead{padding-top:0;margin-top:-20svh}
+/* the page titles never flash as plain white text: hidden until the chocolate draws them (shown again if that fails) */
+.pre-choco .ttlhero h1,.has-choco .ttlhero h1{color:transparent;-webkit-text-fill-color:transparent;text-shadow:none}
+.has-choco .ttlhero h1.tfail{color:var(--cream);-webkit-text-fill-color:currentColor}

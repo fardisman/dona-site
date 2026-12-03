@@ -112,7 +112,7 @@ float ttl(vec2 fc){
  if (TR.z <= 0.) return 0.;
  vec2 v = tsm(fc); float h;
  float on = smoothstep(.25, 0., TA.y);
- if (TA.x < 1.5) h = on*.4*v.g*(1. - TA.z);
+ if (TA.x < 1.5) h = on*.4*v.g*(1. - min(TA.z, 1.));
  else h = on*(.32 + .3*TA.w)*v.g*(1. - smoothstep(.75, 1., TA.w));
  vec2 q = (fc - TR.xy - TR.zw*.5)/vec2(TR.z*.4, TR.w*.55); float d = length(q), tau = TB.x, ring = tau*1.5 + .55;
  h += .38*exp(-tau*1.1)*sin((d - ring)*9.)*exp(-(d - ring)*(d - ring)*2.)*step(0., tau)*smoothstep(3.2, 2.2, d);
@@ -189,12 +189,12 @@ void main(){
    if (TA.x < 1.5) o.rgb = mix(o.rgb, scol, side*TB.y*smoothstep(1., .5, TA.z));
    else o.rgb *= 1. - .22*side*TB.y*(1. - smoothstep(.15, .7, TA.w));   /* glass: only a faint edge of its thickness */
    float vis, fr;
-   o.rgb *= 1. - .28*TB.y*v.g*(1. - v.r)*smoothstep(.3, 0., TA.y);           /* the letters sit in the chocolate */
+   o.rgb *= 1. - .28*TB.y*v.g*(1. - v.r)*smoothstep(.3, 0., TA.y)*(1. - smoothstep(.6, 1., max(TA.z, TA.w)));           /* the letters sit in the chocolate */
    if (TA.x < 1.5) {                                                       /* sinks: the chocolate closes over the strokes from their edges inward */
     float th = TA.z;
     vis = v.r*(th <= .001 ? 1. : smoothstep(th - .035, th + .035, v.g));
     fr = th > .001 ? exp(-sq((v.g - th)/.03))*smoothstep(.05, .25, v.g) : 0.;
-    tc *= 1. - .4*th;
+    tc *= 1. - .4*min(th, 1.);
    } else {                                                                /* flooded: chocolate runs over the letters, thin parts first */
     float fld = .45*(1. - v.g) + .4*n(u*vec2(7., 2.6) + vec2(T*.06, 0.)) + .15*u.y;
     float w = TA.w*1.25 - .12 - fld;
@@ -313,7 +313,7 @@ void main(){
   if (!tOn) { tOn = true; tT0 = performance.now(); tEl.classList.add('tgl'); }
  };
  if (tMode) {
-  const go = () => { try { tBuild(); } catch (e) { console.warn('title', e); } };
+  const go = () => { try { tBuild(); } catch (e) { console.warn('title', e); } if (!tOn) tEl.classList.add('tfail'); };
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(go, 60));
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(go, 250); });
  }
@@ -479,10 +479,10 @@ void main(){
    sc = 1 + .45 * lift;
    if (tMode === 1) {                                     /* sinks as you scroll */
     const dip = tLand > 0 ? .13 * Math.sin(Math.min(1, (t - tLand) / 520) * Math.PI) : 0;
-    sink = Math.min(1.02, Math.max(0, scrollY / (innerHeight * .6)) + dip);
+    sink = Math.min(1.1, Math.max(0, scrollY / (innerHeight * .55)) + dip);
     sc *= 1 - .07 * Math.min(1, sink);
    } else {                                               /* glass: scrolling floods it with chocolate */
-    flood = Math.min(1, Math.max(0, scrollY / (innerHeight * .6)));
+    flood = Math.min(1, Math.max(0, scrollY / (innerHeight * .55)));
    }
    const w = tW * sc, h = tH * sc, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
    if (r.bottom + tPad > -20 && r.top - tPad < innerHeight + 20) {
