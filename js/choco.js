@@ -35,12 +35,13 @@ float candy(vec2 fc){
   if (i >= CN) break;
   vec4 b = CB[i], c = CP[i];
   vec2 q = (fc - b.xy) / b.zw;
-  if (abs(q.x) > 1.8 || abs(q.y) > 1.8 || c.y <= 0.) continue;
+  if (abs(q.x) > 1.8 || abs(q.y) > 3.2 || c.y <= 0.) continue;
+  q.y += c.w * c.w * (.55 + .9*n(vec2(q.x*2.7 + float(i)*3.1, 4.2)));   /* melting: drips run downward */
   float hh;
   if (c.x < .5) { float d = length(q); hh = d < 1. ? sqrt(1. - d*d) : .32*exp(-(d - 1.)*7.); }
   else { float r = c.z; vec2 q2 = abs(q) - (1. - r); float sd = length(max(q2, 0.)) + min(max(q2.x, q2.y), 0.) - r;
          hh = sd < 0. ? pow(clamp(-sd/.45, 0., 1.), .5)*.9 + .1 : .32*exp(-sd*7.); }
-  hmax = max(hmax, hh * c.y);
+  hmax = max(hmax, hh * c.y * (1. - c.w));
  }
  return hmax;
 }
@@ -196,6 +197,24 @@ void main(){
    const w = r.width * (1 - 2 * ins), h = r.height * (1 - 2 * ins), cx = r.left + r.width * (.5 + .015), cy = r.top + r.height * (.5 + .02);
    cbA.set([cx * scale, (innerHeight - cy) * scale, w / 2 * scale, h / 2 * scale], cn * 4);
    cpA.set([c.shape[0], pv, c.shape[1], 0], cn * 4); cn++;
+  }
+  const stages = document.getElementsByClassName('vstage');   /* HIGH-END candies are rendered after this script runs */
+  if (stages.length && !document.documentElement.classList.contains('he-melt')) document.documentElement.classList.add('he-melt');
+  for (const st of stages) {
+   if (cn >= MAXC) break;
+   const img = st.querySelector('.cut3d:not(.hide) img') || st.querySelector('.spin img');
+   const r = img.getBoundingClientRect(); if (r.bottom < -80 || r.top > innerHeight + 80 || !r.width) continue;
+   const y = (r.top + r.height / 2) / innerHeight;
+   const en = Math.min(1, Math.max(0, (1.02 - y) / .38)), ml = Math.min(1, Math.max(0, (.3 - y) / .38));
+   const rv = Math.min(1, Math.max(0, (en - .42) / .5));
+   const bump = en < .42 ? en / .42 : 1 - .55 * rv * rv * (3 - 2 * rv);
+   img.style.setProperty('--em', rv.toFixed(3)); img.style.setProperty('--ml', ml.toFixed(3));
+   /* the drawn candy inside the contained image */
+   const nw = img.naturalWidth || 4, nh = img.naturalHeight || 3, k = Math.min(r.width / nw, r.height / nh), w = nw * k, h = nh * k;
+   const cut = img.closest('.cut3d') !== null, ix = cut ? .04 : .1, iy = cut ? .05 : .12;
+   const cx = r.left + r.width / 2, cy = r.top + r.height / 2 + h * (cut ? .04 : .1);
+   cbA.set([cx * scale, (innerHeight - cy) * scale, w * (.5 - ix) * scale, h * (.5 - iy) * scale], cn * 4);
+   cpA.set([0, reduce ? .45 : bump, 0, ml], cn * 4); cn++;
   }
   gl.uniform4fv(uCB, cbA); gl.uniform4fv(uCP, cpA); gl.uniform1i(uCN, cn);
   gl.drawArrays(gl.TRIANGLES, 0, 3);

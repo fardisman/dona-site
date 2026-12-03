@@ -363,7 +363,6 @@ button,.btn,.vtabs button,.seg button,.qty button,.lang button,.flav,.slot{trans
 .lsset.off .lp,.vstage.off img{animation-play-state:paused}
 /* skip rendering work for sections far below the fold */
 footer,.tc-sec,#hbox3d,#shake{content-visibility:auto;contain-intrinsic-size:auto 700px}
-img{content-visibility:auto}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ===== motion v21 ===== */
@@ -495,3 +494,10 @@ nav.top a{font-weight:400;letter-spacing:.06em;font-size:12.5px}
 /* Light Side page: the set rises out of the chocolate too */
 .has-choco .lsduo .lsset .lp.sunk{opacity:0}
 .has-choco .lsduo .lsset .lp.emerge{animation:breakOut .9s cubic-bezier(.2,.8,.2,1) var(--rd,0s) both,lpj 3.2s ease-in-out calc(var(--rd,0s) + .9s) infinite}
+/* HIGH-END: each candy rises out of the chocolate as you scroll to it, and melts back down as you scroll on */
+.has-choco.he-melt .vstage img{opacity:var(--em,0);clip-path:circle(calc(var(--em,0) * 85%) at 50% 62%);
+ translate:0 calc((1 - var(--em,0)) * 10px + var(--ml,0) * 38%);scale:1 calc(1 + var(--ml,0) * .3);
+ -webkit-mask-image:linear-gradient(to top,transparent calc(var(--ml,0) * 105%),#000 calc(var(--ml,0) * 105% + 14%));mask-image:linear-gradient(to top,transparent calc(var(--ml,0) * 105%),#000 calc(var(--ml,0) * 105% + 14%));
+ transition:none}
+.has-choco.he-melt .vstage::before,.has-choco.he-melt .vstage::after{opacity:calc(var(--em,0) * (1 - var(--ml,0)))}
+.has-choco.he-melt .vstage .spin img,.has-choco.he-melt .vstage .cut3d img{-webkit-box-reflect:none}
