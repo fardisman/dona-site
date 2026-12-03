@@ -507,3 +507,6 @@ nav.top a{font-weight:400;letter-spacing:.06em;font-size:12.5px}
 .has-choco .magnet.gl i{display:none}
 .has-choco.he-melt .vstage .spin img.gl{opacity:0!important}
 .has-choco .magnet i{opacity:.45}
+/* collection cards: no visible panels, only the candies and text in the chocolate */
+.has-choco .lines-sec .line,.has-choco .lines-sec .line:not(.on),.has-choco .lines-sec .line .pic,.has-choco .lines-sec .line .txt{background:none!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;outline:none}
+.has-choco .lines-sec .line .txt{text-shadow:0 1px 10px rgba(20,8,3,.7)}

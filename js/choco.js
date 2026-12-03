@@ -74,7 +74,7 @@ float mag(vec2 fc){
 vec3 drop(vec3 cc, vec2 f, int i){
  vec4 RR = SR[i], W = SW[i], X = SX[i], U = SU[i];
  vec2 hs = RR.zw, dv = f - RR.xy;
- if (hs.x <= 0. || abs(dv.x) > hs.x*1.7 || abs(dv.y) > hs.y*1.9) return cc;
+ if (hs.x <= 0. || abs(dv.x) > hs.x*2.4 || abs(dv.y) > hs.y*2.4) return cc;
  float lift = max(X.x, 0.), aa = 1.3/hs.x;
  float an = atan(dv.y, dv.x), dd = length(dv/hs);
  float kk = 1. - smoothstep(.96, 1., W.x);
@@ -316,7 +316,6 @@ void main(){
   }
   const stages = document.getElementsByClassName('vstage');   /* HIGH-END candies are rendered after this script runs */
   if (stages.length && !document.documentElement.classList.contains('he-melt')) document.documentElement.classList.add('he-melt');
-  if (stages.length && !faAsk) faLoad([...document.querySelectorAll('.vstage .spin img')]);
   for (const st of stages) {
    if (cn >= MAXC) break;
    const img = st.querySelector('.cut3d:not(.hide) img') || st.querySelector('.spin img');
