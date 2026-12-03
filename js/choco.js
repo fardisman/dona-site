@@ -12,7 +12,7 @@ in vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`;
 precision highp float;
 uniform vec2 R; uniform float T; uniform vec3 M; uniform vec2 S;
 uniform sampler2D LG; uniform vec4 LR; uniform float LP;
-float lg(vec2 fc){ vec2 u = (fc - LR.xy) / LR.zw; if (LP <= 0. || u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) return 0.; vec4 t = texture(LG, vec2(u.x, 1. - u.y)); return t.r + t.g/255.; }
+float lg(vec2 fc){ vec2 u = (fc - LR.xy) / LR.zw; if (LP <= 0. || u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) return 0.; return texture(LG, vec2(u.x, 1. - u.y)).r; }
 out vec4 o;
 float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
 float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.);
@@ -38,7 +38,7 @@ void main(){
  /* folds of melted chocolate: soft ridges where the flow piles up */
  /* DONA rises out of the chocolate: a rounded relief from the logo, the flow calms on top of it */
  vec2 fc = gl_FragCoord.xy; float px = max(1.5, R.y/520.);
- float m = lg(fc), mx = lg(fc + vec2(px,0.)), my = lg(fc + vec2(0.,px));
+ float m = lg(fc), mx = m + .5*(lg(fc + vec2(px,0.)) - lg(fc - vec2(px,0.))), my = m + .5*(lg(fc + vec2(0.,px)) - lg(fc - vec2(0.,px)));   /* central differences: smooth, no stair-steps */
  /* thick, inflated chocolate letters standing out of the pool, coated by the same glossy flow */
  float A = LP * 5.5 * e;
  float calm = 1. - smoothstep(.3, .85, m) * .72 * min(LP, 1.);
@@ -46,7 +46,7 @@ void main(){
  vec3 L = normalize(vec3(-.45, .55, .7)), V = vec3(0,0,1), Hv = normalize(L+V);
  float dif = clamp(dot(N,L), 0., 1.);
  float msh = lg(fc + vec2(.45,-.55)*px*9.), sh = clamp((msh - m)*2.6, 0., 1.)*min(LP,1.);   /* letters cast a soft shadow on the pool */
- float spec = pow(clamp(dot(N,Hv),0.,1.), 60.) + .35*pow(clamp(dot(N,Hv),0.,1.), 220.) + smoothstep(.3,.9,m)*min(LP,1.)*.6*pow(clamp(dot(N,Hv),0.,1.), 30.);
+ float spec = pow(clamp(dot(N,Hv),0.,1.), 60.) + .25*pow(clamp(dot(N,Hv),0.,1.), 140.) + smoothstep(.3,.9,m)*min(LP,1.)*.6*pow(clamp(dot(N,Hv),0.,1.), 30.);
  float sheen = pow(clamp(dot(N,Hv),0.,1.), 8.);
  float fres = pow(1. - clamp(N.z,0.,1.), 3.);
  vec3 dark = vec3(.16,.07,.032), milk = vec3(.52,.28,.14), cocoa = vec3(.32,.15,.07);
@@ -71,7 +71,8 @@ void main(){
  const uLR = gl.getUniformLocation(pr, 'LR'), uLP = gl.getUniformLocation(pr, 'LP');
  const uR = gl.getUniformLocation(pr, 'R'), uT = gl.getUniformLocation(pr, 'T'), uM = gl.getUniformLocation(pr, 'M'), uS = gl.getUniformLocation(pr, 'S');
  const small = innerWidth < 760 || (navigator.hardwareConcurrency || 4) <= 4;
- let scale = small ? Math.min(1, 1.5 / (devicePixelRatio || 1)) : Math.min(1, 2 / (devicePixelRatio || 1)), W, H;
+ const DPR = devicePixelRatio || 1;
+ let scale = small ? Math.min(1.25, DPR) : Math.min(1.6, DPR), W, H;   /* render at (close to) device resolution so nothing looks pixelated */
  const size = () => { W = cv.width = Math.max(2, Math.round(innerWidth * scale)); H = cv.height = Math.max(2, Math.round(innerHeight * scale)); gl.viewport(0, 0, W, H); gl.uniform2f(uR, W, H); };
  document.body.prepend(cv); document.documentElement.classList.add('has-choco');
  /* home page: the DONA wordmark is pressed up out of the chocolate as a rounded relief */
@@ -80,10 +81,23 @@ void main(){
  if (hl) {
   const im = new Image(); im.src = '/assets/logo-height.png?v=34';   /* inflated height map of the owner's DONA wordmark (hi/lo bytes in R/G) */
   im.onload = () => {
-   const tx = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tx);
-   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
-   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+   /* decode the 16-bit height (hi byte in R, lo byte in G) to floats once, then resample to the size it is drawn at:
+      filtering whole heights (not bytes) and matching the screen size keeps the letters perfectly smooth */
+   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
+   const px = x.getImageData(0, 0, c.width, c.height).data, FW = c.width, FH = c.height, full = new Float32Array(FW * FH);
+   for (let i = 0, j = 0; i < full.length; i++, j += 4) full[i] = (px[j] * 256 + px[j + 1]) / 65535;
+   const tx = gl.createTexture();
+   const upload = () => {
+    const r = hl.getBoundingClientRect(), want = Math.max(64, r.width * scale * (1 + 2 * 220 / 1800) * 1.5);
+    const f = Math.max(1, Math.floor(FW / want)), w = Math.floor(FW / f), h = Math.floor(FH / f), out = new Float32Array(w * h), k = 1 / (f * f);
+    for (let y = 0; y < h; y++) for (let x2 = 0; x2 < w; x2++) { let sum = 0; for (let dy = 0; dy < f; dy++) { const row = (y * f + dy) * FW + x2 * f; for (let dx = 0; dx < f; dx++) sum += full[row + dx]; } out[y * w + x2] = sum * k; }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tx); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, w, h, 0, gl.RED, gl.FLOAT, out);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+   };
+   upload(); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(upload, 300); });
    gl.uniform1i(gl.getUniformLocation(pr, 'LG'), 0);
    logoEl = hl; logoEl._px = 220 / 1800; logoEl._py = 220 / 296; lp0 = performance.now(); document.documentElement.classList.add('emboss');
   };
@@ -97,7 +111,7 @@ void main(){
   requestAnimationFrame(frame);
   if (!vis || t - last < 30) return;           /* ~30 fps is smooth for slow liquid */
   const dt = t - last; last = t;
-  if (dt > 60 && ++slow > 20 && scale > .45) { scale -= .05; size(); slow = 0; }   /* weak device: drop resolution */
+  if (dt > 60 && ++slow > 20 && scale > .7) { scale -= .1; size(); slow = 0; }   /* weak device: drop resolution */
   mx += (tx - mx) * .12; my += (ty - my) * .12; mt *= .94; ms += (mt - ms) * .15;
   gl.uniform1f(uT, reduce ? 20 : (t - t0) / 1000);
   gl.uniform3f(uM, mx * scale, (innerHeight - my) * scale, ms);
