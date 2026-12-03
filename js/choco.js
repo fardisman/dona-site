@@ -18,6 +18,7 @@ precision highp sampler2DArray;
 uniform sampler2D MS; uniform sampler2DArray FA;
 /* up to 3 candies drawn into the chocolate (magnet + foil candies): SR ellipse centre/half size, SW (visible radius, film edge,
    film amount, rest radius), SX (lift, texture layer or -1 for the magnet sprite, seconds since landing, presence), SU ellipse in the image */
+uniform sampler2D TX; uniform vec4 TR; uniform vec4 TA; uniform vec4 TB;
 uniform vec4 SR[3]; uniform vec4 SW[3]; uniform vec4 SX[3]; uniform vec4 SU[3]; uniform int SN;
 /* integer hash: stays exact however long the page is open (float hashes drift into visible blocks over time) */
 float h21(vec2 p){ p = mod(p, 1024.); p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }   /* cell ids wrapped: stays exact however long the page is open */
@@ -100,7 +101,21 @@ vec3 drop(vec3 cc, vec2 f, int i){
  c = mix(c, fc2, film*.9);
  return mix(cc, c, sp.a*smoothstep(vr + aa, vr - aa, dd));
 }
-float obj(vec2 fc){ return max(lg(fc), CN > 0 ? candy(fc) : 0.) + mag(fc); }
+/* page title drawn into the chocolate: R = letters, G = softened letters (relief and how deep a point is inside a stroke).
+   TA: mode (1 HIGH-END: falls onto the chocolate and sinks into it; 2 LIGHT SIDE: lies on it and gets flooded), height above
+   the surface while falling, sink depth, flood; TB: seconds since landing, fade in */
+vec2 tsm(vec2 fc){ vec2 u = (fc - TR.xy)/TR.zw; if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) return vec2(0.); return texture(TX, vec2(u.x, 1. - u.y)).rg; }
+float ttl(vec2 fc){
+ if (TR.z <= 0.) return 0.;
+ vec2 v = tsm(fc); float h;
+ if (TA.x < 1.5) {
+  h = smoothstep(.25, 0., TA.y)*.4*v.g*(1. - TA.z);
+  vec2 q = (fc - TR.xy - TR.zw*.5)/vec2(TR.z*.4, TR.w*.55); float d = length(q), tau = TB.x, ring = tau*1.5 + .55;
+  h += .38*exp(-tau*1.1)*sin((d - ring)*9.)*exp(-(d - ring)*(d - ring)*2.)*step(0., tau)*smoothstep(3.2, 2.2, d);
+ } else h = (.32 + .3*TA.w)*v.g*(1. - smoothstep(.75, 1., TA.w));
+ return h*TB.y;
+}
+float obj(vec2 fc){ return max(lg(fc), CN > 0 ? candy(fc) : 0.) + mag(fc) + ttl(fc); }
 out vec4 o;
 float fbm(vec2 p){ float v=0., a=.5; mat2 r=mat2(.8,.6,-.6,.8); for(int k=0;k<${PHONE ? 3 : 4};k++){ v+=a*n(p); p=r*p*2.03+3.1; a*=.5; } return v; }
 void main(){
@@ -146,6 +161,29 @@ void main(){
  col *= 1.02 - .14*exp(-c.x*c.x*14.);
  o = vec4(pow(col, vec3(.95)), 1.);
  for (int i = 0; i < 3; i++) { if (i >= SN) break; o.rgb = drop(o.rgb, gl_FragCoord.xy, i); }
+ if (TR.z > 0.) {
+  vec2 f = gl_FragCoord.xy, u = (f - TR.xy)/TR.zw;
+  if (TA.y > 0.) o.rgb *= 1. - .55*TB.y*(1. - .55*TA.y)*tsm(f + vec2(-.6, .9)*TR.w*.35*TA.y).g;   /* shadow of the falling title */
+  if (u.x > 0. && u.y > 0. && u.x < 1. && u.y < 1.) {
+   vec2 v = texture(TX, vec2(u.x, 1. - u.y)).rg;
+   vec3 tc = vec3(.97, .93, .87);
+   float vis, fr;
+   o.rgb *= 1. - .28*TB.y*v.g*(1. - v.r)*smoothstep(.3, 0., TA.y);           /* the letters sit in the chocolate */
+   if (TA.x < 1.5) {                                                       /* sinks: the chocolate closes over the strokes from their edges inward */
+    float th = TA.z;
+    vis = v.r*(th <= .001 ? 1. : smoothstep(th - .035, th + .035, v.g));
+    fr = th > .001 ? exp(-pow((v.g - th)/.03, 2.))*smoothstep(.05, .25, v.g) : 0.;
+    tc *= 1. - .4*th;
+   } else {                                                                /* flooded: chocolate runs over the letters, thin parts first */
+    float fld = .45*(1. - v.g) + .4*n(u*vec2(7., 2.6) + vec2(T*.06, 0.)) + .15*u.y;
+    float w = TA.w*1.25 - .12 - fld;
+    vis = v.r*(1. - smoothstep(-.04, .04, w));
+    fr = exp(-pow(w/.035, 2.))*smoothstep(.05, .25, v.g)*step(.001, TA.w);
+   }
+   o.rgb += vec3(1., .86, .7)*.32*fr*TB.y;                                 /* glossy edge of the chocolate */
+   o.rgb = mix(o.rgb, tc, vis*TB.y);
+  }
+ }
 }`;
  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(x); return x; };
  let pr;
@@ -198,6 +236,58 @@ void main(){
   }).catch(() => {});
  };
  const FU = [383 / 760, 263 / 570, 342 / 760, 250 / 570];   /* the dome inside each foil still */
+ /* page title (HIGH-END / LIGHT SIDE) drawn into the chocolate from the real text: letters + a softened copy for the relief */
+ const uTR = gl.getUniformLocation(pr, 'TR'), uTA = gl.getUniformLocation(pr, 'TA'), uTB = gl.getUniformLocation(pr, 'TB');
+ gl.uniform1i(gl.getUniformLocation(pr, 'TX'), 3);
+ const tEl = document.querySelector('h1.big');
+ const tMode = !tEl ? 0 : /high-end/.test(location.pathname) ? 1 : /light-side/.test(location.pathname) ? 2 : 0;
+ let tOn = false, tPad = 0, tW = 0, tH = 0, tT0 = 0, tLand = -1e9, tTex = null;
+ const tBuild = () => {
+  const r = tEl.getBoundingClientRect(); if (!r.width) return;
+  const cs = getComputedStyle(tEl), fs = parseFloat(cs.fontSize);
+  tPad = fs * .35; tW = r.width + 2 * tPad; tH = r.height + 2 * tPad;
+  const k = Math.min(2, 2048 / tW), cw = Math.round(tW * k), ch = Math.round(tH * k);
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.font = `${cs.fontStyle} ${cs.fontWeight} ${fs * k}px ${cs.fontFamily}`; x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
+  if ('letterSpacing' in x) x.letterSpacing = (parseFloat(cs.letterSpacing) || 0) * k + 'px';
+  const node = [...tEl.childNodes].find(nd => nd.nodeType === 3); if (!node) return;
+  const rg = document.createRange(), re = /\S+/g; let m;
+  while ((m = re.exec(node.data))) {
+   rg.setStart(node, m.index); rg.setEnd(node, m.index + m[0].length);
+   const wr = rg.getBoundingClientRect(), mt = x.measureText(m[0]);
+   const asc = mt.fontBoundingBoxAscent / k, dsc = mt.fontBoundingBoxDescent / k;
+   const base = wr.top + (wr.height - asc - dsc) / 2 + asc;
+   x.fillText(m[0], (wr.left - r.left + tPad) * k, (base - r.top + tPad) * k);
+  }
+  const px = x.getImageData(0, 0, cw, ch).data, N = cw * ch, A = new Float32Array(N), B = new Float32Array(N), T2 = new Float32Array(N);
+  for (let i = 0; i < N; i++) A[i] = px[i * 4 + 3] / 255;
+  /* softened copy: three box blurs ≈ gaussian, about a stroke wide */
+  const rad = Math.max(2, Math.round(fs * k * .07));
+  B.set(A);
+  for (let pass = 0; pass < 3; pass++) {
+   for (let y = 0; y < ch; y++) { let acc = 0; const o = y * cw;
+    for (let i = -rad; i <= rad; i++) acc += B[o + Math.min(cw - 1, Math.max(0, i))];
+    for (let xx = 0; xx < cw; xx++) { T2[o + xx] = acc / (2 * rad + 1); acc += B[o + Math.min(cw - 1, xx + rad + 1)] - B[o + Math.max(0, xx - rad)]; } }
+   for (let xx = 0; xx < cw; xx++) { let acc = 0;
+    for (let i = -rad; i <= rad; i++) acc += T2[Math.min(ch - 1, Math.max(0, i)) * cw + xx];
+    for (let y = 0; y < ch; y++) { B[y * cw + xx] = acc / (2 * rad + 1); acc += T2[Math.min(ch - 1, y + rad + 1) * cw + xx] - T2[Math.max(0, y - rad) * cw + xx]; } }
+  }
+  let mx = 0; for (let i = 0; i < N; i++) if (B[i] > mx) mx = B[i];
+  const D = new Float32Array(N * 2); for (let i = 0; i < N; i++) { D[i * 2] = A[i]; D[i * 2 + 1] = Math.min(1, B[i] / (mx || 1)); }
+  if (!tTex) tTex = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tTex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, cw, ch, 0, gl.RG, gl.FLOAT, D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE0);
+  if (!tOn) { tOn = true; tT0 = performance.now(); tEl.classList.add('tgl'); }
+ };
+ if (tMode) {
+  const go = () => { try { tBuild(); } catch (e) { console.warn('title', e); } };
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(go, 60));
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(go, 250); });
+ }
  /* the magnet candy is drawn by the shader (so the chocolate can hold it); the <img> stays for layout and as the fallback */
  const mgEl = document.querySelector('.magnet img');
  let mgOn = false, mgAsp = 489 / 520;
@@ -352,6 +442,26 @@ void main(){
     slot('mg', t, r.left + w / 2, r.top + r.height / 2, w * .5, w * mgAsp * .5, L, ph, 1, mgOn ? -1 : null, [.5, .5, .5, .5]);
    }
   }
+  if (tOn) {
+   const r = tEl.getBoundingClientRect(), s = scale, k = (t - tT0) / 1000;
+   let sc = 1, lift = 0, sink = 0, flood = 0, fade = Math.min(1, k / .35);
+   if (tMode === 1) {                                     /* falls onto the chocolate, lands with rings, sinks as you scroll */
+    const fl = reduce ? 1 : Math.min(1, k / 1.05); lift = 1 - fl * fl;
+    if (fl >= 1 && tLand < 0) tLand = t;
+    sc = 1 + .45 * lift;
+    const dip = tLand > 0 ? .13 * Math.sin(Math.min(1, (t - tLand) / 520) * Math.PI) : 0;
+    sink = Math.min(1.02, Math.max(0, scrollY / (innerHeight * .24)) + dip);
+    sc *= 1 - .07 * Math.min(1, sink);
+   } else {                                               /* lies on the chocolate; scrolling floods it */
+    flood = Math.min(1, Math.max(0, scrollY / (innerHeight * .28)));
+   }
+   const w = tW * sc, h = tH * sc, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+   if (r.bottom + tPad > -20 && r.top - tPad < innerHeight + 20) {
+    gl.uniform4f(uTR, (cx - w / 2) * s, (innerHeight - cy - h / 2) * s, w * s, h * s);
+    gl.uniform4f(uTA, tMode, lift, sink, flood);
+    gl.uniform4f(uTB, tLand > 0 ? (t - tLand) / 1000 : -1, fade, 0, 0);
+   } else gl.uniform4f(uTR, 0, 0, 0, 0);
+  } else gl.uniform4f(uTR, 0, 0, 0, 0);
   gl.uniform4fv(uSR, sR); gl.uniform4fv(uSW, sW); gl.uniform4fv(uSX, sX); gl.uniform4fv(uSU, sU); gl.uniform1i(uSN, sn);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   if (reduce) vis = false;                      /* reduced motion: one still frame */
