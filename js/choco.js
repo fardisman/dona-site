@@ -112,7 +112,7 @@ float ttl(vec2 fc){
  if (TR.z <= 0.) return 0.;
  vec2 v = tsm(fc); float h;
  float on = smoothstep(.25, 0., TA.y);
- if (TA.x < 1.5) h = on*.4*v.g*(1. - min(TA.z, 1.));
+ if (TA.x < 1.5) h = on*.4*v.g*(1. - clamp((TA.z - .7)/.4, 0., 1.));
  else h = on*(.32 + .3*TA.w)*v.g*(1. - smoothstep(.75, 1., TA.w));
  vec2 q = (fc - TR.xy - TR.zw*.5)/vec2(TR.z*.4, TR.w*.55); float d = length(q), tau = TB.x, ring = tau*1.5 + .55;
  h += .38*exp(-tau*1.1)*sin((d - ring)*9.)*exp(-(d - ring)*(d - ring)*2.)*step(0., tau)*smoothstep(3.2, 2.2, d);
@@ -182,19 +182,35 @@ void main(){
    vec3 Lt = normalize(vec3(-.45, .55, .7)), Ht = normalize(Lt + vec3(0., 0., 1.));
    float dft = clamp(dot(Nt, Lt), 0., 1.), spt = pow(clamp(dot(Nt, Ht), 0., 1.), 48.);
    vec3 tc = vec3(.97, .93, .87)*(.62 + .45*dft) + vec3(1., .95, .85)*.55*spt;
-   float dep = TR.w*.05*(TA.x < 1.5 ? 1. - .85*TA.z : 1. - .9*TA.w), side = 0., sl = 0.;
+   /* HIGH-END: fine ivory porcelain that drinks the chocolate as you scroll (ab), then gives way to it (dis) */
+   float ab = clamp(TA.z/.7, 0., 1.), dis = clamp((TA.z - .7)/.4, 0., 1.)*1.04, soak = 0., tide = 0.;
+   if (TA.x < 1.5) {
+    float wrap = clamp((dot(Nt, Lt) + .45)/1.45, 0., 1.);                 /* soft light that wraps into the shade, like porcelain */
+    float grain = .965 + .05*n(f*.55) + .025*n(f*2.1);                    /* fine bisque grain */
+    tc = vec3(.95, .915, .86)*(.5 + .58*wrap)*grain;
+    tc += vec3(.42, .2, .09)*.42*smoothstep(.4, .05, v.g)*v.r;            /* light glows warm through the thin edges */
+    tc += vec3(1., .97, .92)*(.38*spt + .12*pow(clamp(dot(Nt, Ht), 0., 1.), 9.));
+    /* capillary front: rises from where the letters touch the chocolate and creeps in from their edges, unevenly */
+    float af = .42*(1. - v.g) + .26*u.y + .22*n(u*vec2(16., 6.) + 3.1) + .1*n(u*vec2(55., 20.));
+    float fz2 = ab*1.25 - af;
+    soak = smoothstep(-.015, .05, fz2) * step(.001, ab);
+    tide = exp(-sq((fz2 - .01)/.022)) * step(.001, ab) * (1. - dis);
+    vec3 wet = mix(vec3(.36, .19, .09), vec3(.22, .1, .045), smoothstep(.0, .35, fz2))*(.7 + .45*wrap) + vec3(1., .9, .78)*.65*spt;   /* stained, wet and glossy */
+    tc = mix(tc, wet, soak);
+    tc = mix(tc, vec3(.16, .07, .03), .55*tide);                           /* dark tide line at the front */
+   }
+   float dep = TR.w*.05*(TA.x < 1.5 ? 1. - .85*dis : 1. - .9*TA.w), side = 0., sl = 0.;
    for (int j = 1; j <= 10; j++) { float fj = float(j)/10.; float a = tsm(f - vec2(-.55, .83)*dep*fj).r; if (a > side) { side = a; sl = fj; } }
    side *= 1. - v.r;
    vec3 scol = mix(vec3(.78, .66, .52), vec3(.38, .26, .17), sl);           /* side face darkens with depth */
-   if (TA.x < 1.5) o.rgb = mix(o.rgb, scol, side*TB.y*smoothstep(1., .5, TA.z));
+   if (TA.x < 1.5) { scol = mix(scol, vec3(.2, .09, .04)*(1.2 - .5*sl), smoothstep(.0, .6, ab)); o.rgb = mix(o.rgb, scol, side*TB.y*smoothstep(1., .5, dis)); }
    else o.rgb *= 1. - .22*side*TB.y*(1. - smoothstep(.15, .7, TA.w));   /* glass: only a faint edge of its thickness */
    float vis, fr;
    o.rgb *= 1. - .28*TB.y*v.g*(1. - v.r)*smoothstep(.3, 0., TA.y)*(1. - smoothstep(.6, 1., max(TA.z, TA.w)));           /* the letters sit in the chocolate */
    if (TA.x < 1.5) {                                                       /* sinks: the chocolate closes over the strokes from their edges inward */
-    float th = TA.z;
+    float th = dis;
     vis = v.r*(th <= .001 ? 1. : smoothstep(th - .035, th + .035, v.g));
     fr = th > .001 ? exp(-sq((v.g - th)/.03))*smoothstep(.05, .25, v.g) : 0.;
-    tc *= 1. - .4*min(th, 1.);
    } else {                                                                /* flooded: chocolate runs over the letters, thin parts first */
     float fld = .45*(1. - v.g) + .4*n(u*vec2(7., 2.6) + vec2(T*.06, 0.)) + .15*u.y;
     float w = TA.w*1.25 - .12 - fld;
@@ -479,7 +495,7 @@ void main(){
    sc = 1 + .45 * lift;
    if (tMode === 1) {                                     /* sinks as you scroll */
     const dip = tLand > 0 ? .13 * Math.sin(Math.min(1, (t - tLand) / 520) * Math.PI) : 0;
-    sink = Math.min(1.1, Math.max(0, scrollY / (innerHeight * .55)) + dip);
+    sink = Math.min(1.1, Math.max(0, scrollY / (innerHeight * .75)) + dip);
     sc *= 1 - .07 * Math.min(1, sink);
    } else {                                               /* glass: scrolling floods it with chocolate */
     flood = Math.min(1, Math.max(0, scrollY / (innerHeight * .55)));
