@@ -441,3 +441,7 @@ nav.top,.nav{view-transition-name:nav}
 /* the white wordmark gives way to the chocolate relief, then returns as a faint glint for legibility */
 .emboss .hero h1 img{opacity:0}
 .has-choco .hero h1 img{width:clamp(300px,62vw,920px)}
+/* hero copy sits quietly in the chocolate */
+.has-choco .hero .tag{font-weight:300;font-size:clamp(17px,1.6vw,21px);color:rgba(236,205,172,.62);letter-spacing:.02em;text-shadow:0 1px 14px rgba(40,16,6,.6)}
+.has-choco .hero .sub{font-weight:300;font-size:clamp(14px,1.2vw,16px);color:rgba(222,188,152,.5);text-shadow:0 1px 12px rgba(40,16,6,.6)}
+.has-choco .hero{padding-top:clamp(110px,16vh,170px)}.has-choco .hero .sub{max-width:480px}

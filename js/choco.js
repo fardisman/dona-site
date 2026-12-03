@@ -37,7 +37,7 @@ void main(){
  float h = fbm(pw), hx = fbm(pw + vec2(e,0.)), hy = fbm(pw + vec2(0.,e));
  /* folds of melted chocolate: soft ridges where the flow piles up */
  /* DONA rises out of the chocolate: a rounded relief from the logo, the flow calms on top of it */
- vec2 fc = gl_FragCoord.xy; float px = max(1.5, R.y/450.);
+ vec2 fc = gl_FragCoord.xy; float px = max(1.5, R.y/520.);
  float m = lg(fc), mx = lg(fc + vec2(px,0.)), my = lg(fc + vec2(0.,px));
  /* thick, inflated chocolate letters standing out of the pool, coated by the same glossy flow */
  float A = LP * 5.5 * e;
@@ -71,7 +71,7 @@ void main(){
  const uLR = gl.getUniformLocation(pr, 'LR'), uLP = gl.getUniformLocation(pr, 'LP');
  const uR = gl.getUniformLocation(pr, 'R'), uT = gl.getUniformLocation(pr, 'T'), uM = gl.getUniformLocation(pr, 'M'), uS = gl.getUniformLocation(pr, 'S');
  const small = innerWidth < 760 || (navigator.hardwareConcurrency || 4) <= 4;
- let scale = small ? .55 : Math.min(.85, 1.4 / (devicePixelRatio || 1)), W, H;
+ let scale = small ? Math.min(1, 1.5 / (devicePixelRatio || 1)) : Math.min(1, 2 / (devicePixelRatio || 1)), W, H;
  const size = () => { W = cv.width = Math.max(2, Math.round(innerWidth * scale)); H = cv.height = Math.max(2, Math.round(innerHeight * scale)); gl.viewport(0, 0, W, H); gl.uniform2f(uR, W, H); };
  document.body.prepend(cv); document.documentElement.classList.add('has-choco');
  /* home page: the DONA wordmark is pressed up out of the chocolate as a rounded relief */
@@ -97,7 +97,7 @@ void main(){
   requestAnimationFrame(frame);
   if (!vis || t - last < 30) return;           /* ~30 fps is smooth for slow liquid */
   const dt = t - last; last = t;
-  if (dt > 60 && ++slow > 20 && scale > .35) { scale -= .06; size(); slow = 0; }   /* weak device: drop resolution */
+  if (dt > 60 && ++slow > 20 && scale > .45) { scale -= .05; size(); slow = 0; }   /* weak device: drop resolution */
   mx += (tx - mx) * .12; my += (ty - my) * .12; mt *= .94; ms += (mt - ms) * .15;
   gl.uniform1f(uT, reduce ? 20 : (t - t0) / 1000);
   gl.uniform3f(uM, mx * scale, (innerHeight - my) * scale, ms);
