@@ -9,7 +9,7 @@
 <link rel="icon" href="/assets/logo-oval.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter+Tight:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=24">
+<link rel="stylesheet" href="/css/site.css?v=25">
 </head>
 <body data-page="he">
 <main>
@@ -65,7 +65,11 @@
    </div>
    <div class="bwrap">
     <div>
-     <div class="seg" role="group" aria-label="Цвет коробки">
+     <div class="pack" role="radiogroup" aria-label="Упаковка" id="pack">
+      <button type="button" role="radio" data-pack="magnet"><b data-en="Magnetic box" data-uz="Magnitli quti">Магнитная коробка</b><span data-en="12 candies held by magnets · 550 000 so‘m" data-uz="Magnitlar ushlab turadigan 12 konfet · 550 000 so‘m">12 конфет на магнитах · 550 000 сум</span></button>
+      <button type="button" role="radio" data-pack="transport"><b data-en="Travel box" data-uz="Transport qutisi">Транспортировочная коробка</b><span data-en="12 candies · 400 000 so‘m" data-uz="12 konfet · 400 000 so‘m">12 конфет · 400 000 сум</span></button>
+     </div>
+     <div class="seg" role="group" aria-label="Цвет коробки" id="colseg">
       <button type="button" data-col="white"><i style="--sw:#f1ece4"></i><span data-en="White" data-uz="Oq">Белая</span></button>
       <button type="button" data-col="black"><i style="--sw:#1c1d20"></i><span data-en="Black" data-uz="Qora">Чёрная</span></button>
       <button type="button" data-col="red"><i style="--sw:#c93a27"></i><span data-en="Red" data-uz="Qizil">Красная</span></button>
@@ -90,8 +94,8 @@
  </section>
 </main>
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
-<script src="/js/choco.js?v=24"></script>
-<script src="/js/site.js?v=22"></script>
+<script src="/js/choco.js?v=25"></script>
+<script src="/js/site.js?v=25"></script>
 <script>
 (function(){
 const D=window.DONA,{$,$$,HE,T}=D;
@@ -104,6 +108,7 @@ $('#candies').innerHTML=HE.map((c,i)=>`<article class="candy" id="${c.k}" style=
   <div class="acts">
    <button class="btn ghost" type="button" data-v="cut" data-en="See it cut" data-uz="Kesimini ko‘rish">Смотреть в разрезе</button>
    <a class="btn" href="#build" data-en="Put in a box" data-uz="Qutiga solish">Положить в коробку</a>
+   <p class="price" data-en="25 000 so‘m a piece" data-uz="Donasi 25 000 so‘m">25 000 сум за штуку</p>
   </div>
  </div>
  <div class="views rv">
@@ -129,13 +134,14 @@ let AC,MB;const clack=(d=0)=>{try{AC=AC||new(window.AudioContext||window.webkitA
  if(MB)go();else fetch('/assets/snd-magnet.mp3').then(r=>r.arrayBuffer()).then(a=>AC.decodeAudioData(a)).then(b=>{MB=b;go()}).catch(()=>{})}catch(e){}};
 /* ---------- box builder ---------- */
 const SIZE=12,KEY='dona-builder2';
-let st={col:'black',box:Array(SIZE).fill(null),seq:[]};
+let st={col:'black',pack:'magnet',box:Array(SIZE).fill(null),seq:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.box))st=Object.assign(st,s)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const grid=$('#grid'),hbox=$('#hbox'),lid=$('#lid');
 grid.innerHTML=Array.from({length:SIZE},(_,i)=>`<button type="button" class="slot" data-i="${i}"><span class="num">${i+1}</span></button>`).join('');
 $('#flav').innerHTML=HE.map(c=>`<button type="button" class="fl" data-k="${c.k}" style="--c:${c.ui}"><span class="n"></span><img src="/media/top-${c.k}.webp?v=24" alt="" loading="lazy"><b>${c.name}</b></button>`).join('');
 function render(anim){
+ st.pack=st.pack||'magnet';$$('#pack button').forEach(b=>b.setAttribute('aria-checked',b.dataset.pack===st.pack));$('#colseg').hidden=st.pack!=='magnet';
  hbox.className='hbox '+st.col;lid.className='boxlid '+st.col;
  {const mv=$('#mvbox'),u='/models/box-'+st.col+'.glb';if(mv&&mv.getAttribute('src')!==u)mv.setAttribute('src',u)}
  $$('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.col===st.col));
@@ -148,19 +154,20 @@ function render(anim){
  const n=st.box.filter(Boolean).length;
  $('#count').innerHTML=n===SIZE?T('Коробка собрана — <b>12 из 12</b>','Your box is full — <b>12 of 12</b>','Quti to‘ldi — <b>12 tadan 12</b>'):T(`В коробке <b>${n} из ${SIZE}</b>`,`<b>${n} of ${SIZE}</b> in the box`,`Qutida <b>${SIZE} tadan ${n}</b>`);
  $$('.fl').forEach(f=>{const c=st.box.filter(k=>k===f.dataset.k).length,el=f.querySelector('.n');el.textContent=c;el.classList.toggle('on',c>0)});
- $('#b-add').disabled=n!==SIZE;$('#b-add').textContent=n===SIZE?T('Добавить коробку в корзину','Add box to cart','Qutini savatga qo‘shish'):T(`Заполните коробку: ${n} из ${SIZE}`,`Fill the box: ${n} of ${SIZE}`,`Qutini to‘ldiring: ${SIZE} tadan ${n}`);save()}
+ $('#b-add').disabled=n!==SIZE;$('#b-add').textContent=n===SIZE?T('Добавить в корзину','Add to cart','Savatga qo‘shish')+' · '+D.fmt(D.itemPrice({type:'he',pack:st.pack})):T(`Заполните коробку: ${n} из ${SIZE}`,`Fill the box: ${n} of ${SIZE}`,`Qutini to‘ldiring: ${SIZE} tadan ${n}`);save()}
 function add(k){const i=st.box.findIndex(x=>!x);if(i<0){$('#count').animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:260});return}
  st.box[i]=k;st.seq.push({a:'add',k,s:i});render(i);clack(.26)}
 $$('.fl').forEach(f=>f.onclick=()=>add(f.dataset.k));
 $$('.slot',grid).forEach(s=>s.onclick=()=>{const i=+s.dataset.i;if(!st.box[i])return;st.seq.push({a:'del',k:st.box[i],s:i});st.box[i]=null;render()});
 $$('.seg button').forEach(b=>b.onclick=()=>{st.col=b.dataset.col;render()});
+$$('#pack button').forEach(b=>b.onclick=()=>{st.pack=b.dataset.pack;render()});
 $('#b-clear').onclick=()=>{st.box=Array(SIZE).fill(null);st.seq.push({a:'clear'});render()};
 $('#b-rand').onclick=()=>{st.box=st.box.map(()=>HE[Math.floor(Math.random()*4)].k);st.seq.push({a:'clear'});st.box.forEach((k,i)=>st.seq.push({a:'add',k,s:i}));render()};
 $('#b-add').onclick=()=>{
  if(st.box.filter(Boolean).length!==SIZE)return;
- D.cart.add({type:'he',col:st.col,box:st.box.slice(),seq:st.seq.slice(-120),name:($('#nm-in').value||'').trim().slice(0,40)});
+ D.cart.add({type:'he',pack:st.pack,col:st.col,box:st.box.slice(),seq:st.seq.slice(-120),name:($('#nm-in').value||'').trim().slice(0,40)});
  D.toast(`<span data-en="Box added to cart" data-uz="Quti savatga qo‘shildi">Коробка добавлена в корзину</span> <a href="/cart" data-en="Open cart →" data-uz="Savatni ochish →">Открыть корзину →</a>`);
- st={col:st.col,box:Array(SIZE).fill(null),seq:[]};$('#nm-in').value='';render()};
+ st={col:st.col,pack:st.pack,box:Array(SIZE).fill(null),seq:[]};$('#nm-in').value='';render()};
 document.addEventListener('dona:lang',()=>render());
 render();
 if(location.hash&&location.hash.length>1){const t=document.getElementById(location.hash.slice(1));t&&setTimeout(()=>t.scrollIntoView(),300)}

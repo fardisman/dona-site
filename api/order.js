@@ -23,6 +23,9 @@ function heBox(raw) {
   return box;
 }
 
+const PRICE = { magnet: 550000, transport: 400000, lsm: 250000 };
+const price = it => it.type === 'lsm' ? PRICE.lsm : PRICE[it.pack] || PRICE.magnet;
+const sum = n => n.toLocaleString('ru-RU').replace(/\u00a0/g, ' ') + ' сум';
 function format(o, id) {
   const when = new Date().toLocaleString('ru-RU', { timeZone: 'Asia/Samarkand', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const L = [];
@@ -37,11 +40,11 @@ function format(o, id) {
   o.items.forEach((it, n) => {
     L.push('');
     if (it.type === 'lsm') {
-      L.push(`${n + 1}) LIGHT SIDE OF THE MOON — ${it.qty} шт.`);
+      L.push(`${n + 1}) LIGHT SIDE OF THE MOON — ${it.qty} шт. × ${sum(PRICE.lsm)} = ${sum(PRICE.lsm * it.qty)}`);
       return;
     }
     const filled = it.box.filter(Boolean).length;
-    L.push(`${n + 1}) HIGH-END — ${it.qty} шт., коробка ${COLORS[it.col] || it.col}, ${filled} из ${SIZE}`);
+    L.push(`${n + 1}) HIGH-END — ${it.pack === 'transport' ? 'транспортировочная коробка' : 'магнитная коробка, ' + (COLORS[it.col] || it.col)}, ${filled} из ${SIZE} — ${it.qty} шт. × ${sum(price(it))} = ${sum(price(it) * it.qty)}`);
     if (it.name) L.push(`   Имя для письма: ${it.name}`);
     for (let r = 0; r < SIZE / COLS; r++) {
       const row = [];
@@ -52,6 +55,8 @@ function format(o, id) {
     it.box.forEach(k => { if (k) counts[k] = (counts[k] || 0) + 1; });
     L.push('   Итого: ' + Object.keys(NAMES).filter(k => counts[k]).map(k => `${NAMES[k]} × ${counts[k]}`).join(', '));
   });
+  L.push('');
+  L.push(`💰 Итого: ${sum(o.items.reduce((s, it) => s + price(it) * it.qty, 0))}`);
   return L.join('\n').slice(0, 4000);
 }
 
@@ -70,7 +75,7 @@ module.exports = async (req, res) => {
   const items = raw.slice(0, 30).map(it => {
     if (it && it.type === 'lsm') return { type: 'lsm', qty: int(it.qty, 1, 50, 1) };
     const box = heBox(it && it.box);
-    return { type: 'he', qty: int(it && it.qty, 1, 50, 1), col: COLORS[it && it.col] ? it.col : 'black', name: clean(it && it.name, 40), box };
+    return { type: 'he', pack: it && it.pack === 'transport' ? 'transport' : 'magnet', qty: int(it && it.qty, 1, 50, 1), col: COLORS[it && it.col] ? it.col : 'black', name: clean(it && it.name, 40), box };
   }).filter(it => it.type === 'lsm' || it.box.some(Boolean));
   if (!items.length) return res.status(400).json({ ok: false, error: 'empty cart' });
   // a HIGH-END box is only ordered full: all 12 places filled

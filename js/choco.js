@@ -34,14 +34,14 @@ void main(){
  float spec = pow(clamp(dot(N,Hv),0.,1.), 60.) + .35*pow(clamp(dot(N,Hv),0.,1.), 220.);
  float sheen = pow(clamp(dot(N,Hv),0.,1.), 8.);
  float fres = pow(1. - clamp(N.z,0.,1.), 3.);
- vec3 dark = vec3(.10,.042,.018), milk = vec3(.40,.205,.10), cocoa = vec3(.24,.11,.05);
+ vec3 dark = vec3(.16,.07,.032), milk = vec3(.52,.28,.14), cocoa = vec3(.32,.15,.07);
  vec3 col = mix(dark, cocoa, smoothstep(.25,.75,h));
  col = mix(col, milk, smoothstep(.62,.95,h)*.55 + q.x*.12);
- col *= .5 + .65*dif;
+ col *= .62 + .6*dif;
  col += vec3(1., .86, .72)*spec*.5 + vec3(.6,.34,.18)*sheen*.16 + vec3(.4,.22,.12)*fres*.12;
  /* keep text readable: deeper toward the edges and behind the page centre column */
- vec2 c = gl_FragCoord.xy/R - .5; col *= 1. - dot(c,c)*.7;
- col *= .88 - .18*exp(-c.x*c.x*14.);
+ vec2 c = gl_FragCoord.xy/R - .5; col *= 1. - dot(c,c)*.45;
+ col *= 1.02 - .14*exp(-c.x*c.x*14.);
  o = vec4(pow(col, vec3(.95)), 1.);
 }`;
  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(x); return x; };

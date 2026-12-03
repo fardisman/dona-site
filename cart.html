@@ -9,7 +9,7 @@
 <link rel="icon" href="/assets/logo-oval.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter+Tight:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=24">
+<link rel="stylesheet" href="/css/site.css?v=25">
 </head>
 <body data-page="cart">
 <main>
@@ -19,11 +19,12 @@
    <div id="items"></div>
    <aside class="panel" id="panel">
     <h3 data-en="Place the order" data-uz="Buyurtma berish">Оформить заказ</h3>
-    <p class="note" style="margin-top:4px" data-en="We will contact you to confirm the order, the price and delivery." data-uz="Buyurtma, narx va yetkazib berishni tasdiqlash uchun siz bilan bog‘lanamiz.">Мы свяжемся с вами, чтобы подтвердить заказ, цену и доставку.</p>
+    <p class="note" style="margin-top:4px" data-en="We will contact you to confirm the order and delivery." data-uz="Buyurtma va yetkazib berishni tasdiqlash uchun siz bilan bog‘lanamiz.">Мы свяжемся с вами, чтобы подтвердить заказ и доставку.</p>
     <div class="field"><label for="c-name" data-en="Your name" data-uz="Ismingiz">Ваше имя</label><input id="c-name" type="text" autocomplete="name" maxlength="60"></div>
     <div class="field"><label for="c-ct" data-en="Phone or Telegram" data-uz="Telefon yoki Telegram">Телефон или Telegram</label><input id="c-ct" type="text" inputmode="tel" autocomplete="tel" maxlength="60" placeholder="+998 __ ___ __ __"></div>
     <div class="field"><label for="c-addr" data-en="Delivery address (optional)" data-uz="Yetkazish manzili (ixtiyoriy)">Адрес доставки (необязательно)</label><input id="c-addr" type="text" autocomplete="street-address" maxlength="160"></div>
     <div class="field"><label for="c-note" data-en="Comment (optional)" data-uz="Izoh (ixtiyoriy)">Комментарий (необязательно)</label><textarea id="c-note" maxlength="500"></textarea></div>
+    <p class="total" id="total" aria-live="polite"></p>
     <div class="row-acts"><button class="btn gold" type="button" id="send" style="width:100%" data-en="Send order" data-uz="Buyurtmani yuborish">Отправить заказ</button></div>
     <p class="note" id="err" role="alert"></p>
    </aside>
@@ -43,8 +44,8 @@
  </section>
 </main>
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
-<script src="/js/choco.js?v=24"></script>
-<script src="/js/site.js?v=22"></script>
+<script src="/js/choco.js?v=25"></script>
+<script src="/js/site.js?v=25"></script>
 <script>
 (function(){
 const D=window.DONA,{$,$$,HE,T,BOXC,cart}=D;
@@ -66,18 +67,20 @@ function init3d(){document.querySelectorAll('[data-3d]').forEach(sc=>{const cb=s
  sc.addEventListener('pointermove',e=>{if(!drag)return;rz+=(e.clientX-px)*.6;rx=Math.max(18,Math.min(80,rx-(e.clientY-py)*.4));px=e.clientX;py=e.clientY;set()});
  const up=()=>{drag=0};sc.addEventListener('pointerup',up);sc.addEventListener('pointercancel',up);
  if(!D.reduce){const loop=()=>{if(!drag&&document.contains(sc)){t+=.012;rz+=Math.sin(t)*.12;set()}if(document.contains(sc))requestAnimationFrame(loop)};requestAnimationFrame(loop)}})}
+function tbox(it){return `<div class="mvw tb"><div class="g">${it.box.map(k=>k?`<img src="/media/top-${k}.webp?v=24" alt="">`:'<span></span>').join('')}</div></div>`}
 function draw(){
  const a=cart.get();$('#cg').hidden=!a.length;$('#empty').hidden=!!a.length||$('#done').classList.contains('on');
  $('#items').innerHTML=a.map(it=>{
   if(it.type==='he'){const n=it.box.filter(Boolean).length,cnt={};it.box.forEach(k=>{if(k)cnt[k]=(cnt[k]||0)+1});
    const col=BOXC[it.col]||BOXC.black;
-   return `<div class="citem he" data-id="${it.id}">${box3d(it)}
-    <div><h3>HIGH-END · ${n}/12</h3>${n<12?`<p class="warn">${T('Коробка не заполнена: нужно ровно 12 конфет.','The box is not full: exactly 12 candies are needed.','Quti to‘lmagan: aynan 12 ta konfet kerak.')} <a class="link" href="/high-end#build">${T('Дополнить','Complete it','To‘ldirish')}</a></p>`:''}<p>${T('Коробка','Box','Quti')}: ${T(...col)}</p><p>${Object.entries(cnt).map(([k,v])=>NM[k]+' × '+v).join(', ')}</p>${it.name?`<p>${T('Письмо для','Letter for','Maktub')}: ${it.name.replace(/[<>&]/g,'')}</p>`:''}<button class="x" type="button" data-rm>${T('Убрать','Remove','Olib tashlash')}</button></div>
+   return `<div class="citem he" data-id="${it.id}">${it.pack==='transport'?tbox(it):box3d(it)}
+    <div><h3>HIGH-END · ${n}/12</h3>${n<12?`<p class="warn">${T('Коробка не заполнена: нужно ровно 12 конфет.','The box is not full: exactly 12 candies are needed.','Quti to‘lmagan: aynan 12 ta konfet kerak.')} <a class="link" href="/high-end#build">${T('Дополнить','Complete it','To‘ldirish')}</a></p>`:''}<p>${it.pack==='transport'?T('Транспортировочная коробка','Travel box','Transport qutisi'):T('Магнитная коробка','Magnetic box','Magnitli quti')+', '+T(...col).toLowerCase()}</p><p class="pr">${D.fmt(D.itemPrice(it))} × ${it.qty} = <b>${D.fmt(D.itemPrice(it)*it.qty)}</b></p><p>${Object.entries(cnt).map(([k,v])=>NM[k]+' × '+v).join(', ')}</p>${it.name?`<p>${T('Письмо для','Letter for','Maktub')}: ${it.name.replace(/[<>&]/g,'')}</p>`:''}<button class="x" type="button" data-rm>${T('Убрать','Remove','Olib tashlash')}</button></div>
     <div class="qty"><button type="button" data-q="-1">−</button><span>${it.qty}</span><button type="button" data-q="1">+</button></div></div>`}
   return `<div class="citem he" data-id="${it.id}"><div class="mvw lsturn" data-turn><img src="/media/lsbox/05.webp?v=8" alt="DONA LIGHT SIDE OF THE MOON" draggable="false"><p class="hint3">${T('Потяните, чтобы повернуть','Drag to turn','Aylantirish uchun torting')}</p></div>
-   <div><h3>LIGHT SIDE OF THE MOON</h3><p>${T('Белая коробка: тёмная карамель, солёная карамель, макадамия','White box: dark caramel, salted caramel, macadamia','Oq quti: qora karamel, tuzli karamel, makadamiya')}</p><button class="x" type="button" data-rm>${T('Убрать','Remove','Olib tashlash')}</button></div>
+   <div><h3>LIGHT SIDE OF THE MOON</h3><p>${T('Белая коробка, 19 конфет','White box, 19 chocolates','Oq quti, 19 ta konfet')}</p><p class="pr">${D.fmt(D.itemPrice(it))} × ${it.qty} = <b>${D.fmt(D.itemPrice(it)*it.qty)}</b></p><button class="x" type="button" data-rm>${T('Убрать','Remove','Olib tashlash')}</button></div>
    <div class="qty"><button type="button" data-q="-1">−</button><span>${it.qty}</span><button type="button" data-q="1">+</button></div></div>`}).join('');
  init3d();initTurn();
+ $('#total').innerHTML=a.length?T('Итого','Total','Jami')+': <b>'+D.fmt(a.reduce((s,it)=>s+D.itemPrice(it)*it.qty,0))+'</b>':'';
  $('#send').disabled=a.some(it=>it.type==='he'&&it.box.filter(Boolean).length<12);
  $$('.citem').forEach(el=>{const id=el.dataset.id;el.querySelector('[data-rm]').onclick=()=>cart.remove(id);
   el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const it=cart.get().find(x=>x.id===id);if(it)cart.qty(id,it.qty+ +b.dataset.q)})});
@@ -85,7 +88,8 @@ function draw(){
 document.addEventListener('dona:cart',draw);document.addEventListener('dona:lang',draw);draw();
 
 function summary(id){const a=cart.get(),L=[T('Здравствуйте! Мой заказ DONA','Hello! My DONA order','Assalomu alaykum! Mening DONA buyurtmam')+(id?' № '+id:'')+':'];
- a.forEach(it=>{if(it.type==='he'){const cnt={};it.box.forEach(k=>{if(k)cnt[k]=(cnt[k]||0)+1});L.push(`HIGH-END × ${it.qty}: `+Object.entries(cnt).map(([k,v])=>NM[k]+' × '+v).join(', '))}else L.push(`LIGHT SIDE OF THE MOON × ${it.qty}`)});
+ a.forEach(it=>{if(it.type==='he'){const cnt={};it.box.forEach(k=>{if(k)cnt[k]=(cnt[k]||0)+1});L.push(`HIGH-END (${it.pack==='transport'?T('транспортировочная','travel','transport'):T('магнитная','magnetic','magnitli')}) × ${it.qty}: `+Object.entries(cnt).map(([k,v])=>NM[k]+' × '+v).join(', '))}else L.push(`LIGHT SIDE OF THE MOON × ${it.qty}`)});
+ L.push(T('Итого','Total','Jami')+': '+D.fmt(a.reduce((s,it)=>s+D.itemPrice(it)*it.qty,0)));
  return L.join('\n')}
 $('#send').onclick=async()=>{
  const name=$('#c-name').value.trim(),ct=$('#c-ct').value.trim(),addr=$('#c-addr').value.trim(),note=$('#c-note').value.trim(),err=$('#err');err.textContent='';

@@ -181,7 +181,11 @@ function tilt() {
   c.addEventListener('pointerleave', () => { cancelAnimationFrame(raf); raf = 0; c.style.transition = 'transform .6s cubic-bezier(.16,1,.3,1)'; c.style.transform = ''; setTimeout(() => c.style.transition = '', 600); });
  });
 }
-window.DONA = {$, $$, T, HE, BOXC, cart, toast, reduce, spins, get lang() { return lang; }, setLang, collect};
+/* prices, sum (UZS) */
+const PRICE = { candy: 25000, magnet: 550000, transport: 400000, lsm: 250000 };
+const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + '\u00a0' + T('сум', 'so‘m', 'so‘m');
+const itemPrice = it => it.type === 'lsm' ? PRICE.lsm : (it.pack === 'transport' ? PRICE.transport : PRICE.magnet);
+window.DONA = { PRICE, fmt, itemPrice,$, $$, T, HE, BOXC, cart, toast, reduce, spins, get lang() { return lang; }, setLang, collect};
 document.addEventListener('DOMContentLoaded', () => {
  spins(); reveal(); collect(); setLang(lang); watchOff(); tilt();
  if (document.querySelector('.lines-sec') && !reduce) { document.body.classList.add('home-in'); document.querySelectorAll('.lines-sec .rv').forEach(el => el.classList.add('in')); }
