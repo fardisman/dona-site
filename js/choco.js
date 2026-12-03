@@ -51,7 +51,7 @@ float candy(vec2 fc){
    a strand of chocolate pulled up as it leaves, and rings running outward when it lands */
 float mag(vec2 fc){
  if (MG.z <= 0.) return 0.;
- vec2 q = (fc - MG.xy) / MG.z; q.y *= 3.1; float d = length(q), L = MG.w;
+ vec2 q = (fc - MG.xy) / MG.z; q.y *= 1.05; float d = length(q), L = MG.w;
  float rest = 1. - smoothstep(0., .25, L);
  float h = rest * (.6*exp(-abs(d - 1.)*4.5) - .25*exp(-d*d*2.));
  float pull = smoothstep(0., .12, L) * (1. - smoothstep(.12, .45, L));
@@ -105,60 +105,38 @@ void main(){
  vec2 c = gl_FragCoord.xy/R - .5; col *= 1. - dot(c,c)*.45;
  col *= 1.02 - .14*exp(-c.x*c.x*14.);
  o = vec4(pow(col, vec3(.95)), 1.);
- /* magnet candy, drawn here so the chocolate really holds it: the pool covers its lower part along a curved,
-    glossy meniscus, reflects it, keeps a film on the foil when it is lifted, and pulls a strand after it */
+ /* magnet candy, seen from above: it rises toward us out of the chocolate and sinks back into the depth,
+    the chocolate closing in around it from the edge to the centre, with a glossy rim, a cast shadow and a draining film */
  if (MGR.z > 0.) {
-  vec2 f = gl_FragCoord.xy;
-  float ex = MGW.x, py = MGW.y, rx = MGW.z, rr = MGW.w, K = .32, H = MGR.w, lift = max(MG.w, 0.);
-  if (f.x > MGR.x - rr*.4 && f.x < MGR.x + MGR.z + rr*.4 && f.y > py - H*1.05 && f.y < MGR.y + H + 2.) {
+  vec2 f = gl_FragCoord.xy, C = MGR.xy, hs = MGR.zw, dv = f - C;
+  if (abs(dv.x) < hs.x*1.7 && abs(dv.y) < hs.y*1.7) {
    vec3 cc = o.rgb;
-   float kk = smoothstep(0., rr*.3, rx);                                  /* 1 while the candy touches the chocolate */
-   float u = (f.x - ex) / max(rx, 1.);
-   float yw = py - rx*K*sqrt(max(0., 1. - u*u));                         /* front arc of the contact ellipse */
-   float ym = yw + H*(.012 + .009*(.5 + .5*sin(u*6.5 + T*1.6)))*kk*smoothstep(1., .55, abs(u));   /* chocolate creeps up the foil */
-   /* soft shadow of the lifted candy on the pool, widening as it rises */
-   vec2 sd = (f - vec2(ex + rr*.1, py - rr*K*.3)) / (vec2(rr, rr*K*1.4) * (1. + .8*lift));
-   cc *= 1. - (.1 + .38*smoothstep(0., .35, lift)) / (1. + 1.2*lift) * exp(-dot(sd, sd)*1.4);
-   /* reflection in the glossy pool: what is above the surface, mirrored, rippled, fading with depth */
-   float dr = py - f.y;
-   if (dr > 0.) {
-    float rip = sin(dr/(H*.03) - T*2.3)*H*.006*(1. + .6*exp(-MGT*1.2));
-    vec2 rs = vec2(f.x + rip - MGR.x, 2.*py - f.y - MGR.y) / MGR.zw;
-    if (rs.x > 0. && rs.y > 0. && rs.x < 1. && rs.y < 1.) {
-     vec4 rc = texture(MS, vec2(rs.x, 1. - rs.y));
-     cc += rc.rgb * vec3(.78, .52, .33) * .4 * exp(-dr/(H*.3)) * smoothstep(ym - 1., ym + 2., 2.*py - f.y) * step(f.y, ym);
-    }
-   }
-   /* a strand of chocolate follows the candy out, necks and lets go */
-   float yb = MGR.y + H*.012, y0 = py - rr*K*.75, gap = yb - y0;
-   if (MGC.z > 0. && gap > 0. && f.y > y0 - 3. && f.y < yb + 3.) {
-    float st = gap/(H*.26), t = clamp((f.y - y0)/gap, 0., 1.);
-    float wd = rr*.25*(1. - .62*min(st, 1.))*(.34 + .66*pow(abs(t*2. - 1.), 1.5)) + 1.5;
-    float dx = (f.x - ex - sin(t*3. + T*1.3)*rr*.025*st) / wd;
-    float cov = smoothstep(1., .75, abs(dx)) * smoothstep(1., .82, st) * MGC.z;
-    float nz = sqrt(max(0., 1. - dx*dx));
-    vec3 scol = vec3(.16, .07, .033)*(.55 + .85*nz) + vec3(1., .86, .7)*.5*exp(-pow((dx + .4)/.17, 2.));
-    cc = mix(cc, scol, cov);
-   }
-   /* the candy itself */
-   vec2 su = (f - MGR.xy) / MGR.zw;
-   if (su.x > 0. && su.y > 0. && su.x < 1. && su.y < 1.) {
-    vec4 s = texture(MS, vec2(su.x, 1. - su.y));
-    if (s.a > .003) {
-     vec3 c = s.rgb / s.a;
-     float k = exp(-max(f.y - ym, 0.)/(H*.075)) * kk;                    /* warm brown bounce + occlusion at the chocolate line */
-     c *= mix(vec3(1.), vec3(.5, .32, .19), .62*k);
-     /* chocolate film left on the foil, sliding down after it leaves the pool */
-     float uf = clamp((f.x - ex)/rr, -1., 1.);
-     float dr2 = 1. - MGC.y;                                              /* how far it has drained */
-     float streak = pow(abs(sin(uf*5.7 + 1.1)), 5.) * .7 + .3*n(vec2(uf*9. + 2., 4.1));
-     float fl = MGR.y + H*MGC.x - rr*K*sqrt(1. - uf*uf) - H*.11*dr2*(1. - streak);   /* drains unevenly: streaks stay higher */
-     float film = MGC.y * smoothstep(fl + 1.5, fl - H*.035, f.y) * (.75 + .25*smoothstep(fl - H*.03, fl - H*.12, f.y));
+   float lift = max(MG.w, 0.), aa = 1.3/hs.x;
+   float an = atan(dv.y, dv.x), dd = length(dv/hs);                      /* 1 on the candy outline */
+   float vr = MGW.x + (.012*sin(an*5. + T*1.7) + .008*sin(an*11. - T*2.3))*(1. - smoothstep(.95, 1., MGW.x));
+   float kk = 1. - smoothstep(.96, 1., MGW.x);                             /* 1 while the chocolate holds it */
+   vec2 nd = dv/max(length(dv), 1e-3);
+   /* shadow of the lifted candy on the pool (light from the upper left), softer and wider the higher it is */
+   float sdd = length((dv - vec2(1., -1.)*hs*.14*lift)/(hs*(1. + .2*lift)));
+   cc *= 1. - .55*smoothstep(0., .3, lift)*smoothstep(1.2 + .35*lift, .55, sdd);
+   /* glossy rim where the chocolate wraps the candy, darker on the shaded side */
+   float rim = exp(-pow((dd - vr - .025)/.022, 2.));
+   cc += vec3(1., .86, .7)*.38*rim*kk*(.3 + .7*max(0., dot(nd, vec2(-.6, .8))));
+   cc *= 1. - .35*kk*exp(-pow((dd - vr - .07)/.045, 2.))*max(0., dot(nd, vec2(.6, -.8)));
+   vec2 su = dv/(hs*2.) + .5;
+   if (dd < 1.03 && su.x > 0. && su.y > 0. && su.x < 1. && su.y < 1.) {
+    vec4 sp = texture(MS, vec2(su.x, 1. - su.y));
+    if (sp.a > .003) {
+     vec3 c = sp.rgb/sp.a;
+     c *= mix(vec3(1.), vec3(.5, .32, .19), .62*kk*exp(-max(vr - dd, 0.)/.1));   /* warm bounce + occlusion at the edge */
+     /* chocolate film on the outer band after it leaves the pool, draining outward unevenly */
+     float streak = pow(abs(sin(an*4. + 1.1)), 5.)*.7 + .3*n(vec2(an*3. + 2., 4.1));
+     float fe = MGW.y - .09*(1. - MGW.z)*streak;
+     float film = (1. - kk)*MGW.z*smoothstep(fe - .01, fe + .06, dd);
      float lu = dot(c, vec3(.3, .55, .15));
      vec3 fc2 = mix(vec3(.1, .045, .022), vec3(.44, .23, .11), smoothstep(.12, .85, lu)) + vec3(1., .86, .7)*.75*pow(lu, 5.);
-     c = mix(c, fc2, film*.93);
-     cc += vec3(1., .86, .7)*.3*exp(-pow((ym - f.y - 1.6)/1.3, 2.))*s.a*kk;   /* glossy meniscus line */
-     cc = mix(cc, c, s.a * smoothstep(ym - 1., ym + 1., f.y));
+     c = mix(c, fc2, film*.9);
+     cc = mix(cc, c, sp.a*smoothstep(vr + aa, vr - aa, dd));
     }
    }
    o.rgb = cc;
@@ -323,20 +301,16 @@ void main(){
     if (ph >= .58 && ph < .66) L = -.07 * Math.sin((ph - .58) / .08 * Math.PI);   /* lands a touch deep, springs back */
     if (mgPrevL > .05 && L <= .05) mgLand = t;
     mgPrevL = L;
-    const lift = Math.max(0, L), REST = .3;                       /* share of the candy under the chocolate while it rests */
-    const w = r.width, h = w * mgAsp, baseTop = r.top + (r.height - h) / 2;
-    const top = baseTop - lift * .44 * h + (L < 0 ? -L * .5 * h : 0);
-    const pool = baseTop + h * (1 - REST);                         /* screen y of the chocolate surface at the candy */
-    const v = (top + h - pool) / h;                                /* how much of the candy is under it now */
-    const half = v > 0 && v < 1 ? .5 * w * Math.sqrt(1 - (2 * v - 1) ** 2) * .97 : 0, rest = .5 * w * Math.sqrt(1 - (2 * REST - 1) ** 2) * .97;
-    const s = scale, ex = (r.left + w / 2) * s, py = (innerHeight - pool) * s;
-    gl.uniform4f(uMG, ex, py, rest * s, lift);
+    const lift = Math.max(0, L), REST = .8;                       /* share of the candy's radius above the chocolate while it rests */
+    const vr = L < 0 ? REST + L * 3 : REST + (1 - REST) * Math.min(1, lift / .3);   /* the chocolate closes in from the edge */
+    const sc = L < 0 ? .95 + L * .6 : .95 + .27 * lift;            /* closer to us when lifted, smaller as it sinks */
+    const w = r.width, h = w * mgAsp, s = scale, cx = (r.left + w / 2) * s, cy = (innerHeight - r.top - r.height / 2) * s;
+    gl.uniform4f(uMG, cx, cy, w * .5 * .95 * REST * s, lift);
     gl.uniform1f(uMGT, (t - mgLand) / 1000);
     if (mgOn) {
-     gl.uniform4f(uMGR, r.left * s, (innerHeight - top - h) * s, w * s, h * s);
-     gl.uniform4f(uMGW, ex, py, half * s, rest * s);
-     const going = ph < .58;                                       /* film slides down the foil while it is out */
-     gl.uniform4f(uMGC, going ? REST - .17 * sm(.04, .5, ph) : REST, going ? 1 - .45 * sm(.08, .5, ph) : 1, ph < .4 ? 1 : 0, 0);
+     gl.uniform4f(uMGR, cx, cy, w * .5 * sc * s, h * .5 * sc * s);
+     const going = ph < .58;
+     gl.uniform4f(uMGW, vr, going ? REST + .14 * sm(.04, .5, ph) : REST, going ? 1 - .45 * sm(.08, .5, ph) : 1, 0);
     } else gl.uniform4f(uMGR, 0, 0, 0, 0);
    } else { gl.uniform4f(uMG, 0, 0, 0, 0); gl.uniform4f(uMGR, 0, 0, 0, 0); }
   } else { gl.uniform4f(uMG, 0, 0, 0, 0); gl.uniform4f(uMGR, 0, 0, 0, 0); }
