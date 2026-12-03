@@ -13,7 +13,7 @@ in vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`;
 precision highp float;
 uniform vec2 R; uniform float T; uniform vec3 M; uniform vec2 S;
 uniform sampler2D LG; uniform vec4 LR; uniform float LP; uniform float MF;
-uniform vec4 CB[8]; uniform vec4 CP[8]; uniform int CN;
+uniform vec4 CB[20]; uniform vec4 CP[20]; uniform int CN;
 /* integer hash: stays exact however long the page is open (float hashes drift into visible blocks over time) */
 float h21(vec2 p){ p = mod(p, 1024.); p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }   /* cell ids wrapped: stays exact however long the page is open */
 float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.);
@@ -31,7 +31,7 @@ float lg(vec2 fc){
 /* candies pressing up out of the chocolate (home collections): round domes and soft pillows, with a meniscus around them */
 float candy(vec2 fc){
  float hmax = 0.;
- for (int i = 0; i < 8; i++) {
+ for (int i = 0; i < 20; i++) {
   if (i >= CN) break;
   vec4 b = CB[i], c = CP[i];
   vec2 q = (fc - b.xy) / b.zw;
@@ -99,7 +99,7 @@ void main(){
  const la = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
  const uLR = gl.getUniformLocation(pr, 'LR'), uLP = gl.getUniformLocation(pr, 'LP'), uMF = gl.getUniformLocation(pr, 'MF');
  const uCB = gl.getUniformLocation(pr, 'CB'), uCP = gl.getUniformLocation(pr, 'CP'), uCN = gl.getUniformLocation(pr, 'CN');
- const cbA = new Float32Array(32), cpA = new Float32Array(32);
+ const MAXC = 20, cbA = new Float32Array(MAXC * 4), cpA = new Float32Array(MAXC * 4);
  const uR = gl.getUniformLocation(pr, 'R'), uT = gl.getUniformLocation(pr, 'T'), uM = gl.getUniformLocation(pr, 'M'), uS = gl.getUniformLocation(pr, 'S');
  const small = innerWidth < 760 || (navigator.hardwareConcurrency || 4) <= 4;
  const DPR = devicePixelRatio || 1;
@@ -142,13 +142,13 @@ void main(){
   /* front collection rises out of the chocolate; the others wait beside it, half-sunk */
   emerge(imgs, waiting) {
    const now = performance.now();
-   const front = [...imgs].slice(0, 5).map((el, i) => {
+   const many = imgs.length > 6, front = [...imgs].slice(0, MAXC).map((el, i) => {
     el.classList.remove('emerge', 'wait'); el.classList.add('sunk'); void el.offsetWidth;
-    const at = now + 450 + i * 140; el.style.setProperty('--rd', ((at - now + 950) / 1000) + 's'); el.classList.add('emerge');
+    const at = now + 450 + i * (many ? 75 : 140); el.style.setProperty('--rd', ((at - now + 950) / 1000) + 's'); el.classList.add('emerge');
     return { el, at, shape: SHAPE(el.getAttribute('src') || '') };
    });
    const prevFront = new Set(emerging.filter(c => !c.wait).map(c => c.el));
-   const back = [...(waiting || [])].slice(0, 8 - front.length).map(el => {
+   const back = [...(waiting || [])].slice(0, MAXC - front.length).map(el => {
     el.classList.remove('emerge', 'sunk'); el.classList.add('wait');
     /* the collection that just left the front sinks back into the chocolate instead of jumping */
     return { el, wait: true, from: prevFront.has(el) ? now : 0, shape: SHAPE(el.getAttribute('src') || '') };
@@ -156,6 +156,12 @@ void main(){
    emerging = front.concat(back);
   }
  };
+ const setEl = document.querySelector('.lsduo .lsset');
+ if (setEl && 'IntersectionObserver' in window && !reduce) {
+  setEl.querySelectorAll('.lp').forEach(el => el.classList.add('sunk'));
+  const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { window.DONA_CHOCO.emerge(setEl.querySelectorAll('.lp')); io.disconnect(); } }, { threshold: .3 });
+  io.observe(setEl);
+ }
  const prog = k => { if (k <= 0) return 0; if (k < 1.05) return 1 - Math.pow(1 - k / 1.05, 3); const u = Math.min(1, (k - 1.05) / .9); return 1 - .55 * u * u * (3 - 2 * u); };
  /* pointer: position eases toward the cursor, strength rises while moving and fades when still */
  let mx = innerWidth / 2, my = innerHeight / 2, tx = mx, ty = my, ms = 0, mt = 0;
@@ -182,7 +188,7 @@ void main(){
   gl.uniform1f(uMF, logoEl ? Math.min(1, Math.max(0, scrollY / (innerHeight * .65))) : 0);
   let cn = 0;
   for (const c of emerging) {
-   if (cn >= 8) break;
+   if (cn >= MAXC) break;
    const r = c.el.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50 || !r.width) continue;
    const ins = .07, k = (t - (c.at || 0)) / 1000;
    let pv = reduce ? .45 : prog(k);

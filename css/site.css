@@ -492,3 +492,6 @@ nav.top a{font-weight:400;letter-spacing:.06em;font-size:12.5px}
 .has-choco .lines-sec .line:not(.on) .txt{opacity:.55}
 .has-choco .lines-sec .line:not(.on){border-color:rgba(240,196,138,.06)}
 @media(max-width:760px){.lines-sec .lines.car{max-width:100%;overflow:hidden;padding:0 4vw}}
+/* Light Side page: the set rises out of the chocolate too */
+.has-choco .lsduo .lsset .lp.sunk{opacity:0}
+.has-choco .lsduo .lsset .lp.emerge{animation:breakOut .9s cubic-bezier(.2,.8,.2,1) var(--rd,0s) both,lpj 3.2s ease-in-out calc(var(--rd,0s) + .9s) infinite}
