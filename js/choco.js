@@ -22,6 +22,10 @@ uniform sampler2D TX; uniform vec4 TR; uniform vec4 TA; uniform vec4 TB;
 uniform sampler2D HM; uniform float HMon;   /* page headings pressed into the chocolate: R = letters (softened), G = wider halo */
 uniform vec4 MX;   /* magnet: cleared field radius (px), candy opacity, seconds since it landed, height while falling */
 uniform vec4 SR[3]; uniform vec4 SW[3]; uniform vec4 SX[3]; uniform vec4 SU[3]; uniform int SN;
+/* living surface: a low-res wave simulation run by this same shader (MODE 1) into a float texture WV:
+   R = surface height, G = previous height, B = last frame's object height, A = glossy trail left behind.
+   Anything that moves through the chocolate (logo, candies, titles, headings while scrolling, the pointer) pushes it. */
+uniform sampler2D WV; uniform vec2 WZ; uniform int MODE; uniform vec4 MP; uniform float WON;
 /* integer hash: stays exact however long the page is open (float hashes drift into visible blocks over time) */
 float h21(vec2 p){ p = mod(p, 1024.); p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }   /* cell ids wrapped: stays exact however long the page is open */
 float sq(float x){ return x*x; }   /* pow() of a negative number is undefined (black in Safari) */
@@ -145,7 +149,24 @@ float hds(vec2 fc){ if (HMon <= 0.) return 0.; vec2 m = texture(HM, vec2(fc.x/R.
 float obj(vec2 fc){ return max(lg(fc), CN > 0 ? candy(fc) : 0.) + mag(fc) + ttl(fc) + hds(fc); }
 out vec4 o;
 float fbm(vec2 p){ float v=0., a=.5; mat2 r=mat2(.8,.6,-.6,.8); for(int k=0;k<${PHONE ? 3 : 4};k++){ v+=a*n(p); p=r*p*2.03+3.1; a*=.5; } return v; }
+float wav(vec2 fc){ return texture(WV, fc/R).r; }
 void main(){
+ if (MODE == 1) {                                     /* one step of the wave simulation */
+  vec2 tx = 1./WZ, u = gl_FragCoord.xy*tx, fcs = u*R;
+  vec4 c = texture(WV, u), l = texture(WV, u - vec2(tx.x, 0.)), r2 = texture(WV, u + vec2(tx.x, 0.)),
+       dn = texture(WV, u - vec2(0., tx.y)), up = texture(WV, u + vec2(0., tx.y));
+  float ob = obj(fcs), src = MP.w > .5 ? 0. : clamp(ob - c.b, -.25, .25);
+  float nh = (2.*c.r - c.g + .42*(l.r + r2.r + dn.r + up.r - 4.*c.r))*.986 - .004*c.r;
+  nh = mix(nh, (l.r + r2.r + dn.r + up.r)*.25, .08);   /* viscosity: thick chocolate keeps only long, soft waves */
+  nh += src*.6;                                       /* rising pushes the chocolate up, sinking pulls it in */
+  vec2 a0 = MP.xy, ab = M.xy - a0; float k = clamp(dot(fcs - a0, ab)/max(dot(ab, ab), 1e-3), 0., 1.);
+  vec2 dp = fcs - a0 - ab*k; float pr = R.y*.03, pz = MP.z*exp(-dot(dp, dp)/(pr*pr));
+  nh -= .35*pz;                                       /* the pointer drags a furrow and a wake through it */
+  float tr = mix(c.a, (l.a + r2.a + dn.a + up.a)*.25, .35)*.982;
+  tr = max(tr, min(1., abs(src)*5. + pz*.9));
+  o = vec4(clamp(nh, -1.5, 1.5), c.r, ob, clamp(tr, 0., 1.));
+  return;
+ }
  vec2 uv = gl_FragCoord.xy / R.y;
  if (TR.z > 0. && TA.x > 1.5) {                       /* glass letters bend the chocolate behind them */
   vec2 f0 = gl_FragCoord.xy, v0 = tsm(f0);
@@ -168,6 +189,13 @@ void main(){
    pw -= vec2(gx, gy) * (.75 + .35*sin(T*.9)) * k0;                  /* flow bends around the shape */
    pw += vec2(-gy, gx) * .6 * k0 * (.6 + .4*sin(T*.7 + fc0.x*.004));   /* and swirls along its edges */
    pw += vec2(sin(T*.31), cos(T*.23)) * .35 * m0; }                       /* the sheet slides back and forth over the shapes (bounded, never drifts away) */
+ float wh = 0., wxx = 0., wyy = 0., trl = 0.;
+ if (WON > .5) {                                      /* waves and trails bend the flow: the pattern is dragged along behind what moved */
+  vec2 fw = gl_FragCoord.xy; float pq = R.x/WZ.x;
+  vec4 w0 = texture(WV, fw/R); wh = w0.r; trl = w0.a;
+  wxx = .33*(wav(fw + vec2(1.5*pq, 0.)) - wav(fw - vec2(1.5*pq, 0.))); wyy = .33*(wav(fw + vec2(0., 1.5*pq)) - wav(fw - vec2(0., 1.5*pq)));   /* a little wider: soft crests, no grid */
+  pw -= vec2(wxx, wyy)*.9 + vec2(wxx, wyy)*trl*.6;
+ }
  float h = fbm(pw), hx = fbm(pw + vec2(e,0.)), hy = fbm(pw + vec2(0.,e));
  /* folds of melted chocolate: soft ridges where the flow piles up */
  /* DONA rises out of the chocolate: a rounded relief from the logo, the flow calms on top of it */
@@ -175,8 +203,9 @@ void main(){
  float m = m0, mx = m + .5*(obj(fc + vec2(px,0.)) - obj(fc - vec2(px,0.))), my = m + .5*(obj(fc + vec2(0.,px)) - obj(fc - vec2(0.,px)));   /* central differences: smooth, no stair-steps */
  /* thick, inflated chocolate letters standing out of the pool, coated by the same glossy flow */
  float A = 5.5 * e;
- float calm = 1. - smoothstep(.3, .85, m) * .72;
- vec3 N = normalize(vec3((h - hx)*calm + (m - mx)*A, (h - hy)*calm + (m - my)*A, e*1.1));
+ float calm = (1. - smoothstep(.3, .85, m) * .72) * (1. - .55*trl);   /* a smoothed, glossy track where something passed */
+ float AW = 6.*A*px*WZ.y/R.y;                        /* wave slope in the same units as the relief */
+ vec3 N = normalize(vec3((h - hx)*calm + (m - mx)*A - wxx*AW, (h - hy)*calm + (m - my)*A - wyy*AW, e*1.1));
  vec3 L = normalize(vec3(-.45, .55, .7)), V = vec3(0,0,1), Hv = normalize(L+V);
  float dif = clamp(dot(N,L), 0., 1.);
  float msh = obj(fc + vec2(.45,-.55)*px*9.), sh = clamp((msh - m)*2.6, 0., 1.);   /* letters cast a soft shadow on the pool */
@@ -189,7 +218,7 @@ void main(){
  col = mix(col, col*1.18 + vec3(.04,.015,0.), smoothstep(.3,.9,m));
  col *= 1. - .5*sh;
  col *= .62 + .6*dif;
- col += vec3(1., .86, .72)*spec*.5 + vec3(.6,.34,.18)*sheen*.16 + vec3(.4,.22,.12)*fres*.12;
+ col += vec3(1., .86, .72)*spec*.5 + vec3(.6,.34,.18)*sheen*(.16 + .14*trl) + vec3(.4,.22,.12)*fres*.12;
  /* keep text readable: deeper toward the edges and behind the page centre column */
  vec2 c = gl_FragCoord.xy/R - .5; col *= 1. - dot(c,c)*.45;
  col *= 1.02 - .14*exp(-c.x*c.x*14.);
@@ -433,7 +462,31 @@ void main(){
  const DPR = devicePixelRatio || 1;
  let scale = PHONE ? Math.min(2, DPR) : small ? Math.min(1.4, DPR) : Math.min(1.6, DPR), W, H;
  const FLOOR = PHONE ? 1.1 : .8;   /* render at (close to) device resolution so nothing looks pixelated */
- const size = () => { W = cv.width = Math.max(2, Math.round(innerWidth * scale)); H = cv.height = Math.max(2, Math.round(innerHeight * scale)); gl.viewport(0, 0, W, H); gl.uniform2f(uR, W, H); };
+ /* living surface: two float textures, ping-ponged by the wave step (falls back to the still surface if floats can't be drawn into) */
+ const uMODE = gl.getUniformLocation(pr, 'MODE'), uWZ = gl.getUniformLocation(pr, 'WZ'), uMP = gl.getUniformLocation(pr, 'MP'), uWON = gl.getUniformLocation(pr, 'WON');
+ gl.uniform1i(gl.getUniformLocation(pr, 'WV'), 5);
+ const wOK = !reduce && !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+ let wT = [], wF = [], wCur = 0, wW = 0, wH = 0, wOn = false, wFresh = true;
+ const waveSize = () => {
+  wOn = false; if (!wOK) return;
+  const c = PHONE ? 4 : 5, w = Math.max(8, Math.round(innerWidth / c)), h = Math.max(8, Math.round(innerHeight / c));
+  if (w === wW && h === wH && wT.length) { wOn = true; return; }
+  wW = w; wH = h; gl.activeTexture(gl.TEXTURE5);
+  for (let i = 0; i < 2; i++) {
+   if (!wT[i]) { wT[i] = gl.createTexture(); wF[i] = gl.createFramebuffer(); }
+   gl.bindTexture(gl.TEXTURE_2D, wT[i]);
+   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+   gl.bindFramebuffer(gl.FRAMEBUFFER, wF[i]); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, wT[i], 0);
+   if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); return; }
+   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0);
+  gl.uniform2f(uWZ, w, h); wFresh = true; wOn = true;
+ };
+ gl.uniform1i(uMODE, 0); gl.uniform1f(uWON, 0); gl.uniform2f(uWZ, 8, 8);
+ const size = () => { W = cv.width = Math.max(2, Math.round(innerWidth * scale)); H = cv.height = Math.max(2, Math.round(innerHeight * scale)); gl.viewport(0, 0, W, H); gl.uniform2f(uR, W, H); try { waveSize(); } catch (e) { wOn = false; } };
  document.body.prepend(cv); document.documentElement.classList.add('has-choco');
  /* home page: the DONA wordmark is pressed up out of the chocolate as a rounded relief */
  let logoEl = null, lp0 = 0;
@@ -492,20 +545,24 @@ void main(){
  }
  const prog = k => { if (k <= 0) return 0; if (k < 1.05) return 1 - Math.pow(1 - k / 1.05, 3); const u = Math.min(1, (k - 1.05) / .9); return 1 - .55 * u * u * (3 - 2 * u); };
  /* pointer: position eases toward the cursor, strength rises while moving and fades when still */
- let mx = innerWidth / 2, my = innerHeight / 2, tx = mx, ty = my, ms = 0, mt = 0;
+ let mx = innerWidth / 2, my = innerHeight / 2, tx = mx, ty = my, ms = 0, mt = 0, pmx = mx, pmy = my, sy = scrollY;
  addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; mt = Math.min(1, mt + .25); }, { passive: true });
  let vis = true; document.addEventListener('visibilitychange', () => vis = !document.hidden);
- const t0 = performance.now(); let last = 0, slow = 0;
+ const t0 = performance.now(); let last = 0, slow = 0, fast = !small;   /* computers: 60 fps; phones and weak devices: 30 */
  function frame(t) {
   requestAnimationFrame(frame);
-  if (!vis || t - last < 30) return;           /* ~30 fps is smooth for slow liquid */
-  const dt = t - last; last = t;
-  /* weak device: step resolution down only after a sustained run of slow frames (single hiccups are forgiven) */
-  if (t - t0 > 2500) { if (dt > 58) slow++; else slow = Math.max(0, slow - 2); if (slow > 25 && scale > FLOOR) { scale = Math.max(FLOOR, scale - .15); size(); slow = 0; } }
-  mx += (tx - mx) * .12; my += (ty - my) * .12; mt *= .94; ms += (mt - ms) * .15;
+  if (!vis || t - last < (fast ? 14 : 30)) return;   /* 120 Hz screens still get 60 */
+  const dt = Math.min(100, t - last); last = t;
+  /* weak device: first drop to 30 fps, then step resolution down, only after a sustained run of slow frames (hiccups are forgiven) */
+  if (t - t0 > 2500) { if (dt > (fast ? 26 : 58)) slow++; else slow = Math.max(0, slow - 2);
+   if (slow > 25) { slow = 0; if (fast) fast = false; else if (scale > FLOOR) { scale = Math.max(FLOOR, scale - .15); size(); } } }
+  const f = dt / 33.3, ez = k => 1 - Math.pow(1 - k, f);   /* easing per frame, the same speed at 30 and 60 fps */
+  pmx = mx; pmy = my;
+  mx += (tx - mx) * ez(.12); my += (ty - my) * ez(.12); mt *= Math.pow(.94, f); ms += (mt - ms) * ez(.15);
+  sy += (scrollY - sy) * ez(.35); if (Math.abs(scrollY - sy) < .5) sy = scrollY;   /* scroll-driven melting/flooding follows the page softly */
   gl.uniform1f(uT, reduce ? 20 : (t - t0) / 1000);
   gl.uniform3f(uM, mx * scale, (innerHeight - my) * scale, ms);
-  gl.uniform2f(uS, 0, scrollY * scale);
+  gl.uniform2f(uS, 0, sy * scale);
   if (logoEl) {
    const r = logoEl.getBoundingClientRect(), pw = r.width * logoEl._px, ph = r.height * logoEl._py, k = (t - lp0 - 300) / 2600;
    const e = reduce ? 1 : k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);   /* rises with a soft overshoot */
@@ -513,7 +570,7 @@ void main(){
    gl.uniform1f(uLP, Math.max(0, e) * (1 + .06 * Math.sin((t - lp0) / 700)));
   } else gl.uniform1f(uLP, 0);
   /* scrolling melts the logo */
-  gl.uniform1f(uMF, logoEl ? Math.min(1, Math.max(0, scrollY / (innerHeight * .65))) : 0);
+  gl.uniform1f(uMF, logoEl ? Math.min(1, Math.max(0, sy / (innerHeight * .65))) : 0);
   let cn = 0; sn = 0;
   for (const c of emerging) {
    if (cn >= MAXC) break;
@@ -589,9 +646,9 @@ void main(){
    if (fl >= 1 && tLand < 0) tLand = t;
    sc = 1 + .45 * lift;
    if (tMode === 1) {                                     /* sinks into the chocolate as you scroll, like LIGHT SIDE */
-    flood = Math.min(1, Math.max(0, scrollY / (innerHeight * .55)));
+    flood = Math.min(1, Math.max(0, sy / (innerHeight * .55)));
    } else {                                               /* glass: scrolling floods it with chocolate */
-    flood = Math.min(1, Math.max(0, scrollY / (innerHeight * .55)));
+    flood = Math.min(1, Math.max(0, sy / (innerHeight * .55)));
    }
    const fl2 = reduce ? 0 : 1 - lift;                     /* once it lies on the chocolate it rides the flow a little */
    sc *= 1 + .006 * fl2 * Math.sin(k * .8);
@@ -603,6 +660,19 @@ void main(){
    } else gl.uniform4f(uTR, 0, 0, 0, 0);
   } else gl.uniform4f(uTR, 0, 0, 0, 0);
   gl.uniform4fv(uSR, sR); gl.uniform4fv(uSW, sW); gl.uniform4fv(uSX, sX); gl.uniform4fv(uSU, sU); gl.uniform1i(uSN, sn);
+  if (wOn) {
+   /* the surface moves on: one wave step per 1/60 s, pushed by everything that changed since the last frame */
+   const sp = Math.min(1.5, Math.hypot(mx - pmx, my - pmy) / f / 18);
+   const steps = fast ? 1 : 2;
+   gl.viewport(0, 0, wW, wH); gl.uniform1i(uMODE, 1); gl.activeTexture(gl.TEXTURE5);
+   for (let i = 0; i < steps; i++) {
+    gl.uniform4f(uMP, pmx * scale, (innerHeight - pmy) * scale, sp, wFresh ? 1 : 0); wFresh = false;
+    gl.bindTexture(gl.TEXTURE_2D, wT[wCur]); gl.bindFramebuffer(gl.FRAMEBUFFER, wF[1 - wCur]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3); wCur = 1 - wCur;
+   }
+   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, wT[wCur]); gl.activeTexture(gl.TEXTURE0);
+   gl.viewport(0, 0, W, H); gl.uniform1i(uMODE, 0); gl.uniform1f(uWON, 1);
+  } else gl.uniform1f(uWON, 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   if (reduce) vis = false;                      /* reduced motion: one still frame */
  }
