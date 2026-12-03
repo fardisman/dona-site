@@ -128,16 +128,20 @@ if (!CHOCO && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
 
 /* ---------- music: its own piece on each collection page, faded in and out ---------- */
 const TRACK = MUSIC.src;
-let EL = null, fadeT = 0, waiting = false;
+let EL = null, fadeT = 0, waiting = false, unhook = () => {};
+/* the track starts loading right away, so it can begin the moment the browser allows sound */
+function mkEL() { if (!EL) { EL = new Audio(); EL.preload = 'auto'; EL.loop = true; EL.volume = 0; EL.src = TRACK; EL.load(); } }
+let pref0 = '1'; try { pref0 = sessionStorage.getItem('dona-music') || '1'; } catch (e) {}
+if (pref0 === '1') mkEL();
 const mus = $('#mus');
 function fade(v, ms, done) { clearInterval(fadeT); const a = EL.volume, t0 = performance.now(); fadeT = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); EL.volume = Math.max(0, Math.min(1, a + (v - a) * k)); if (k >= 1) { clearInterval(fadeT); done && done(); } }, 40); }
 function music(on) {
  mus.setAttribute('aria-pressed', on);
  try { sessionStorage.setItem('dona-music', on ? '1' : '0'); } catch (e) {}
- if (on) { if (!EL) { EL = new Audio(TRACK); EL.loop = true; EL.volume = 0; EL.preload = 'auto'; } EL.play().then(() => { waiting = false; fade(.55, 1500); }).catch(() => { waiting = true; }); }
+ if (on) { mkEL(); EL.play().then(() => { waiting = false; unhook(); fade(.55, 1500); }).catch(() => { waiting = true; }); }
  else { waiting = false; if (EL) fade(0, 600, () => EL.pause()); }
 }
-mus.onclick = () => music(mus.getAttribute('aria-pressed') !== 'true');
+mus.onclick = () => { const on = mus.getAttribute('aria-pressed') === 'true'; music(on && waiting ? true : !on); };   /* a tap while sound is still blocked starts it, not stops it */
 
 /* ---------- cart (kept in this browser) ---------- */
 const CK = 'dona-cart2';
@@ -245,10 +249,12 @@ document.addEventListener('DOMContentLoaded', () => {
  /* music starts by itself; if the browser blocks sound until the first touch, it starts on the first touch, click, key or scroll */
  let pref = '1'; try { pref = sessionStorage.getItem('dona-music') || '1'; } catch (e) {}
  if (pref === '1') {
-  music(true);
-  const evs = ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'];
-  const go = e => { if (e && e.target && e.target.closest && e.target.closest('#mus')) return; if (waiting && mus.getAttribute('aria-pressed') === 'true') music(true); evs.forEach(v => removeEventListener(v, go, true)); };
+  /* browsers allow sound only after the first tap, click or key; keep trying on every such gesture until it plays */
+  const evs = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown', 'wheel', 'scroll'];
+  const go = e => { if (e && e.target && e.target.closest && e.target.closest('#mus')) return; if (waiting && mus.getAttribute('aria-pressed') === 'true') music(true); };
+  unhook = () => evs.forEach(v => removeEventListener(v, go, true));
   evs.forEach(v => addEventListener(v, go, {capture: true, passive: true}));
+  music(true);
  }
 });
 })();
