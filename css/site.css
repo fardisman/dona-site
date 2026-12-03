@@ -501,3 +501,7 @@ nav.top a{font-weight:400;letter-spacing:.06em;font-size:12.5px}
  transition:none}
 .has-choco.he-melt .vstage::before,.has-choco.he-melt .vstage::after{opacity:calc(var(--em,0) * (1 - var(--ml,0)))}
 .has-choco.he-melt .vstage .spin img,.has-choco.he-melt .vstage .cut3d img{-webkit-box-reflect:none}
+/* magnet candy drops into the chocolate and is lifted out; its lower part is under the surface while it rests */
+.has-choco .magnet img{animation:none;filter:drop-shadow(0 calc(10px + var(--sub,0) * -6px) 16px rgba(0,0,0,.55));
+ -webkit-mask-image:linear-gradient(to top,transparent calc(var(--sub,0) * 16%),#000 calc(var(--sub,0) * 16% + 7%));mask-image:linear-gradient(to top,transparent calc(var(--sub,0) * 16%),#000 calc(var(--sub,0) * 16% + 7%))}
+.has-choco .magnet i{opacity:.45}

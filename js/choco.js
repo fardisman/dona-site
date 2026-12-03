@@ -14,6 +14,7 @@ precision highp float;
 uniform vec2 R; uniform float T; uniform vec3 M; uniform vec2 S;
 uniform sampler2D LG; uniform vec4 LR; uniform float LP; uniform float MF;
 uniform vec4 CB[20]; uniform vec4 CP[20]; uniform int CN;
+uniform vec4 MG; uniform float MGT;
 /* integer hash: stays exact however long the page is open (float hashes drift into visible blocks over time) */
 float h21(vec2 p){ p = mod(p, 1024.); p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }   /* cell ids wrapped: stays exact however long the page is open */
 float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.);
@@ -45,7 +46,20 @@ float candy(vec2 fc){
  }
  return hmax;
 }
-float obj(vec2 fc){ return max(lg(fc), CN > 0 ? candy(fc) : 0.); }
+/* the magnet candy drops into the chocolate and is lifted out again: a dent with a lip while it rests,
+   a strand of chocolate pulled up as it leaves, and rings running outward when it lands */
+float mag(vec2 fc){
+ if (MG.z <= 0.) return 0.;
+ vec2 q = (fc - MG.xy) / MG.z; q.y *= 1.6; float d = length(q), L = MG.w;
+ float rest = 1. - smoothstep(0., .25, L);
+ float h = rest * (.6*exp(-abs(d - 1.)*4.5) - .25*exp(-d*d*2.));
+ float pull = smoothstep(0., .12, L) * (1. - smoothstep(.12, .45, L));
+ h += pull * .55 * exp(-d*d*4.);
+ float tau = MGT, ring = tau * 2.4 + .9;
+ h += .42 * exp(-tau*1.1) * sin((d - ring)*8.) * exp(-(d - ring)*(d - ring)*1.4) * step(.0, tau);
+ return h * smoothstep(3.2, 2.2, d);
+}
+float obj(vec2 fc){ return max(lg(fc), CN > 0 ? candy(fc) : 0.) + mag(fc); }
 out vec4 o;
 float fbm(vec2 p){ float v=0., a=.5; mat2 r=mat2(.8,.6,-.6,.8); for(int k=0;k<${PHONE ? 3 : 4};k++){ v+=a*n(p); p=r*p*2.03+3.1; a*=.5; } return v; }
 void main(){
@@ -100,6 +114,8 @@ void main(){
  const la = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
  const uLR = gl.getUniformLocation(pr, 'LR'), uLP = gl.getUniformLocation(pr, 'LP'), uMF = gl.getUniformLocation(pr, 'MF');
  const uCB = gl.getUniformLocation(pr, 'CB'), uCP = gl.getUniformLocation(pr, 'CP'), uCN = gl.getUniformLocation(pr, 'CN');
+ const uMG = gl.getUniformLocation(pr, 'MG'), uMGT = gl.getUniformLocation(pr, 'MGT');
+ let mgLand = -1e9, mgPrevL = 1;
  const MAXC = 20, cbA = new Float32Array(MAXC * 4), cpA = new Float32Array(MAXC * 4);
  const uR = gl.getUniformLocation(pr, 'R'), uT = gl.getUniformLocation(pr, 'T'), uM = gl.getUniformLocation(pr, 'M'), uS = gl.getUniformLocation(pr, 'S');
  const small = innerWidth < 760 || (navigator.hardwareConcurrency || 4) <= 4;
@@ -217,6 +233,27 @@ void main(){
    cpA.set([0, reduce ? .45 : bump, 0, ml], cn * 4); cn++;
   }
   gl.uniform4fv(uCB, cbA); gl.uniform4fv(uCP, cpA); gl.uniform1i(uCN, cn);
+  /* magnet candy: lifted, held, dropped into the chocolate, rests, again */
+  const mg = document.querySelector('.magnet img');
+  if (mg) {
+   const r = mg.getBoundingClientRect();
+   if (r.bottom > -40 && r.top < innerHeight + 40 && r.width) {
+    const ph = reduce ? .85 : ((t - t0) / 4200) % 1;
+    const eo = x => 1 - Math.pow(1 - x, 3), ei = x => x * x * x;
+    let L = ph < .3 ? eo(ph / .3) : ph < .45 ? 1 : ph < .58 ? 1 - ei((ph - .45) / .13) : 0;
+    if (ph >= .58 && ph < .66) L = -.06 * Math.sin((ph - .58) / .08 * Math.PI);   /* lands a touch deep, springs back */
+    if (mgPrevL > .05 && L <= .05) mgLand = t;
+    mgPrevL = L;
+    const lift = Math.max(0, L);
+    mg.style.translate = `0 ${(-lift * 20 - L * 0 + (L < 0 ? -L * 40 : 0)).toFixed(2)}%`;
+    mg.style.setProperty('--sub', (1 - Math.min(1, lift / .2)).toFixed(3));
+    const ty = parseFloat(getComputedStyle(mg).translate.split(' ')[1]) || 0;
+    const baseTop = r.top - ty;   /* translate is in px in the computed value */
+    const cx = r.left + r.width / 2, cy = baseTop + r.height * .8;
+    gl.uniform4f(uMG, cx * scale, (innerHeight - cy) * scale, r.width * .36 * scale, lift);
+    gl.uniform1f(uMGT, (t - mgLand) / 1000);
+   } else gl.uniform4f(uMG, 0, 0, 0, 0);
+  } else gl.uniform4f(uMG, 0, 0, 0, 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   if (reduce) vis = false;                      /* reduced motion: one still frame */
  }
