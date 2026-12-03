@@ -422,3 +422,18 @@ nav.top,.nav{view-transition-name:nav}
 /* brighter overall */
 :root{--mute:#c4a68c;--soft:#f0dcc4}
 .citem .pr b{white-space:nowrap}
+
+/* ===== home collections carousel v26 ===== */
+.lines-sec .lines.car{display:grid;grid-template-columns:1fr;place-items:center;max-width:560px;height:auto;margin-inline:auto;perspective:1100px;transform-style:preserve-3d;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.lines-sec .lines.car:active{cursor:grabbing}
+.lines-sec .lines.car .line{grid-area:1/1;width:min(260px,62vw);transition:transform .9s cubic-bezier(.34,1.32,.5,1),opacity .6s ease;will-change:transform;animation:none}
+.lines-sec .lines.car .line:not(.on){pointer-events:auto}
+.lines-sec .lines.car .line:not(.on) .pic,.lines-sec .lines.car .line:not(.on) .txt{filter:saturate(.7)}
+.lines-sec .lines.car .line.on{box-shadow:0 40px 70px -30px rgba(0,0,0,.95),0 0 0 1px rgba(240,196,138,.28)}
+.lines-sec .lines.car .line .lp{-webkit-user-drag:none}
+.car-nav{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:22px}
+.car-a{width:40px;height:40px;border-radius:50%;border:1px solid rgba(240,196,138,.3);background:rgba(30,14,6,.6);color:var(--gold);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.car-a:hover{background:rgba(240,196,138,.15)}
+.car-dot{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.3);cursor:pointer;transition:width .45s cubic-bezier(.34,1.4,.5,1),background .3s}
+.car-dot[aria-current=true]{width:26px;background:var(--gold)}
+@media(max-width:760px){.lines-sec .lines.car{max-width:100%}.lines-sec .lines.car .line{width:min(240px,64vw)}}

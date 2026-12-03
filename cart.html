@@ -9,7 +9,7 @@
 <link rel="icon" href="/assets/logo-oval.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter+Tight:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=25">
+<link rel="stylesheet" href="/css/site.css?v=26">
 </head>
 <body data-page="cart">
 <main>
@@ -45,7 +45,7 @@
 </main>
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
 <script src="/js/choco.js?v=25"></script>
-<script src="/js/site.js?v=25"></script>
+<script src="/js/site.js?v=26"></script>
 <script>
 (function(){
 const D=window.DONA,{$,$$,HE,T,BOXC,cart}=D;
@@ -67,7 +67,7 @@ function init3d(){document.querySelectorAll('[data-3d]').forEach(sc=>{const cb=s
  sc.addEventListener('pointermove',e=>{if(!drag)return;rz+=(e.clientX-px)*.6;rx=Math.max(18,Math.min(80,rx-(e.clientY-py)*.4));px=e.clientX;py=e.clientY;set()});
  const up=()=>{drag=0};sc.addEventListener('pointerup',up);sc.addEventListener('pointercancel',up);
  if(!D.reduce){const loop=()=>{if(!drag&&document.contains(sc)){t+=.012;rz+=Math.sin(t)*.12;set()}if(document.contains(sc))requestAnimationFrame(loop)};requestAnimationFrame(loop)}})}
-function tbox(it){return `<div class="mvw tb"><div class="g">${it.box.map(k=>k?`<img src="/media/top-${k}.webp?v=24" alt="">`:'<span></span>').join('')}</div></div>`}
+function tbox(it){return `<div class="mvw tb"><div class="g">${it.box.map(k=>k?`<img src="/media/top-${k}.webp?v=26" alt="">`:'<span></span>').join('')}</div></div>`}
 function draw(){
  const a=cart.get();$('#cg').hidden=!a.length;$('#empty').hidden=!!a.length||$('#done').classList.contains('on');
  $('#items').innerHTML=a.map(it=>{
@@ -77,7 +77,7 @@ function draw(){
     <div><h3>HIGH-END · ${n}/12</h3>${n<12?`<p class="warn">${T('Коробка не заполнена: нужно ровно 12 конфет.','The box is not full: exactly 12 candies are needed.','Quti to‘lmagan: aynan 12 ta konfet kerak.')} <a class="link" href="/high-end#build">${T('Дополнить','Complete it','To‘ldirish')}</a></p>`:''}<p>${it.pack==='transport'?T('Транспортировочная коробка','Travel box','Transport qutisi'):T('Магнитная коробка','Magnetic box','Magnitli quti')+', '+T(...col).toLowerCase()}</p><p class="pr">${D.fmt(D.itemPrice(it))} × ${it.qty} = <b>${D.fmt(D.itemPrice(it)*it.qty)}</b></p><p>${Object.entries(cnt).map(([k,v])=>NM[k]+' × '+v).join(', ')}</p>${it.name?`<p>${T('Письмо для','Letter for','Maktub')}: ${it.name.replace(/[<>&]/g,'')}</p>`:''}<button class="x" type="button" data-rm>${T('Убрать','Remove','Olib tashlash')}</button></div>
     <div class="qty"><button type="button" data-q="-1">−</button><span>${it.qty}</span><button type="button" data-q="1">+</button></div></div>`}
   return `<div class="citem he" data-id="${it.id}"><div class="mvw lsturn" data-turn><img src="/media/lsbox/05.webp?v=8" alt="DONA LIGHT SIDE OF THE MOON" draggable="false"><p class="hint3">${T('Потяните, чтобы повернуть','Drag to turn','Aylantirish uchun torting')}</p></div>
-   <div><h3>LIGHT SIDE OF THE MOON</h3><p>${T('Белая коробка, 19 конфет','White box, 19 chocolates','Oq quti, 19 ta konfet')}</p><p class="pr">${D.fmt(D.itemPrice(it))} × ${it.qty} = <b>${D.fmt(D.itemPrice(it)*it.qty)}</b></p><button class="x" type="button" data-rm>${T('Убрать','Remove','Olib tashlash')}</button></div>
+   <div><h3>LIGHT SIDE OF THE MOON</h3><p>${T('Белая коробка, 17 конфет','White box, 17 chocolates','Oq quti, 17 ta konfet')}</p><p class="pr">${D.fmt(D.itemPrice(it))} × ${it.qty} = <b>${D.fmt(D.itemPrice(it)*it.qty)}</b></p><button class="x" type="button" data-rm>${T('Убрать','Remove','Olib tashlash')}</button></div>
    <div class="qty"><button type="button" data-q="-1">−</button><span>${it.qty}</span><button type="button" data-q="1">+</button></div></div>`}).join('');
  init3d();initTurn();
  $('#total').innerHTML=a.length?T('Итого','Total','Jami')+': <b>'+D.fmt(a.reduce((s,it)=>s+D.itemPrice(it)*it.qty,0))+'</b>':'';

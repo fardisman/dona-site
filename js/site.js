@@ -185,9 +185,44 @@ function tilt() {
 const PRICE = { candy: 25000, magnet: 550000, transport: 400000, lsm: 250000 };
 const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + '\u00a0' + T('сум', 'so‘m', 'so‘m');
 const itemPrice = it => it.type === 'lsm' ? PRICE.lsm : (it.pack === 'transport' ? PRICE.transport : PRICE.magnet);
+/* home: the two collections as a soft 3D carousel — swipe, drag, arrows, dots; springs back like a flexible ribbon */
+function carousel() {
+ const wrap = document.querySelector('.lines-sec .lines'); if (!wrap) return;
+ const cards = [...wrap.querySelectorAll('.line')]; if (cards.length < 2) return;
+ wrap.classList.add('car');
+ const nav = document.createElement('div'); nav.className = 'car-nav';
+ nav.innerHTML = `<button type="button" class="car-a" data-d="-1" aria-label="${T('Предыдущая коллекция','Previous collection','Oldingi to‘plam')}">‹</button>` + cards.map((c, i) => `<button type="button" class="car-dot" data-i="${i}" aria-label="${c.querySelector('h3').textContent}"></button>`).join('') + `<button type="button" class="car-a" data-d="1" aria-label="${T('Следующая коллекция','Next collection','Keyingi to‘plam')}">›</button>`;
+ wrap.after(nav);
+ let cur = 0, drag = 0, x0 = 0, dx = 0, moved = false, timer = 0;
+ const n = cards.length, W = () => wrap.clientWidth;
+ const place = (live) => {
+  cards.forEach((c, i) => {
+   let o = i - cur; if (o > n / 2) o -= n; if (o < -n / 2) o += n;
+   const p = o + (live ? dx / (W() * .55) : 0), a = Math.abs(p);
+   c.style.transition = live ? 'none' : '';
+   c.style.transform = `translateX(${p * 62}%) translateZ(${-a * 160}px) rotateY(${-p * 32}deg) scale(${1 - Math.min(a, 1) * .14})`;
+   c.style.opacity = String(1 - Math.min(a, 1) * .45);
+   c.style.zIndex = String(10 - Math.round(a * 5));
+   c.classList.toggle('on', o === 0 && !live);
+   c.setAttribute('aria-hidden', o !== 0); c.tabIndex = o === 0 ? 0 : -1;
+  });
+  nav.querySelectorAll('.car-dot').forEach((d, i) => d.setAttribute('aria-current', i === cur));
+ };
+ const go = i => { cur = (i + n) % n; dx = 0; place(false); };
+ const auto = () => { clearInterval(timer); if (!reduce) timer = setInterval(() => go(cur + 1), 5200); };
+ nav.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; b.dataset.d ? go(cur + +b.dataset.d) : go(+b.dataset.i); auto(); });
+ wrap.addEventListener('pointerdown', e => { drag = 1; moved = false; x0 = e.clientX; dx = 0; clearInterval(timer); });
+ addEventListener('pointermove', e => { if (!drag) return; dx = e.clientX - x0; if (Math.abs(dx) > 6) moved = true; if (moved) place(true); }, { passive: true });
+ addEventListener('pointerup', () => { if (!drag) return; drag = 0; if (Math.abs(dx) > W() * .12) go(cur + (dx < 0 ? 1 : -1)); else go(cur); auto(); });
+ /* a tap on the side card brings it forward instead of opening it; a drag never opens a link */
+ cards.forEach((c, i) => c.addEventListener('click', e => { if (moved || i !== cur) { e.preventDefault(); if (!moved) { go(i); auto(); } } }));
+ wrap.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { go(cur + 1); auto(); } if (e.key === 'ArrowLeft') { go(cur - 1); auto(); } });
+ wrap.addEventListener('mouseenter', () => clearInterval(timer)); wrap.addEventListener('mouseleave', auto);
+ place(false); auto();
+}
 window.DONA = { PRICE, fmt, itemPrice,$, $$, T, HE, BOXC, cart, toast, reduce, spins, get lang() { return lang; }, setLang, collect};
 document.addEventListener('DOMContentLoaded', () => {
- spins(); reveal(); collect(); setLang(lang); watchOff(); tilt();
+ spins(); reveal(); collect(); setLang(lang); watchOff(); carousel();
  if (document.querySelector('.lines-sec') && !reduce) { document.body.classList.add('home-in'); document.querySelectorAll('.lines-sec .rv').forEach(el => el.classList.add('in')); }
  /* music starts by itself; if the browser blocks sound until the first touch, it starts on the first touch, click, key or scroll */
  let pref = '1'; try { pref = sessionStorage.getItem('dona-music') || '1'; } catch (e) {}
