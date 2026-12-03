@@ -28,13 +28,16 @@ void main(){
  vec2 q = vec2(fbm(p + vec2(0., t)), fbm(p + vec2(5.2, 1.3) - t*.8));
  vec2 r = vec2(fbm(p + 3.6*q + vec2(1.7, 9.2) + t*1.3), fbm(p + 3.6*q + vec2(8.3, 2.8) - t*1.1));
  vec2 pw = p + 3.2*r; float e = 1.6/R.y;
+ { vec2 fc0 = gl_FragCoord.xy; float px0 = max(1., R.y/700.)*3.;
+   float m0 = lg(fc0), gx = lg(fc0+vec2(px0,0.)) - lg(fc0-vec2(px0,0.)), gy = lg(fc0+vec2(0.,px0)) - lg(fc0-vec2(0.,px0));
+   pw -= vec2(gx, gy) * .55 * min(LP,1.); pw += (pw - p) * m0 * .25 * min(LP,1.); }
  float h = fbm(pw), hx = fbm(pw + vec2(e,0.)), hy = fbm(pw + vec2(0.,e));
  /* folds of melted chocolate: soft ridges where the flow piles up */
  /* DONA rises out of the chocolate: a rounded relief from the logo, the flow calms on top of it */
- vec2 fc = gl_FragCoord.xy; float px = max(1., R.y/700.);
+ vec2 fc = gl_FragCoord.xy; float px = max(1.5, R.y/450.);
  float m = lg(fc), mx = lg(fc + vec2(px,0.)), my = lg(fc + vec2(0.,px));
- float A = LP * 2.2 * e / (px/R.y) * .012;
- float calm = 1. - smoothstep(.05, .6, m) * .75 * min(LP, 1.);
+ float A = LP * 2.2 * e / (px/R.y) * .02;
+ float calm = 1. - smoothstep(.1, .9, m) * .25 * min(LP, 1.);
  vec3 N = normalize(vec3((h - hx)*calm + (m - mx)*A, (h - hy)*calm + (m - my)*A, e*1.1));
  vec3 L = normalize(vec3(-.45, .55, .7)), V = vec3(0,0,1), Hv = normalize(L+V);
  float dif = clamp(dot(N,L), 0., 1.);
@@ -44,7 +47,7 @@ void main(){
  vec3 dark = vec3(.16,.07,.032), milk = vec3(.52,.28,.14), cocoa = vec3(.32,.15,.07);
  vec3 col = mix(dark, cocoa, smoothstep(.25,.75,h));
  col = mix(col, milk, smoothstep(.62,.95,h)*.55 + q.x*.12);
- col = mix(col, milk*1.05, smoothstep(.15,.85,m)*.55*min(LP,1.));
+ col *= 1. + smoothstep(.2,.95,m)*.10*min(LP,1.);   /* the stretched sheet catches a little more light */
  col *= .62 + .6*dif;
  col += vec3(1., .86, .72)*spec*.5 + vec3(.6,.34,.18)*sheen*.16 + vec3(.4,.22,.12)*fres*.12;
  /* keep text readable: deeper toward the edges and behind the page centre column */
@@ -71,10 +74,10 @@ void main(){
  if (hl) {
   const im = new Image(); im.src = hl.currentSrc || hl.src;
   im.onload = () => {
-   const w = 1600, pad = 90, h = Math.round(w * im.height / im.width), c = document.createElement('canvas'); c.width = w + pad * 2; c.height = h + pad * 2;
+   const w = 1600, pad = 150, h = Math.round(w * im.height / im.width), c = document.createElement('canvas'); c.width = w + pad * 2; c.height = h + pad * 2;
    const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
    const layer = (b, a) => { x.filter = `blur(${b}px)`; x.globalAlpha = a; x.drawImage(im, pad, pad, w, h); };
-   x.globalCompositeOperation = 'lighter'; layer(26, .35); layer(12, .35); layer(4, .3); x.filter = 'none'; x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+   x.globalCompositeOperation = 'lighter'; layer(46, .4); layer(22, .35); layer(9, .3); x.filter = 'none'; x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
    const tx = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tx);
    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -97,10 +100,10 @@ void main(){
   gl.uniform3f(uM, mx * scale, (innerHeight - my) * scale, ms);
   gl.uniform2f(uS, 0, scrollY * scale);
   if (logoEl) {
-   const r = logoEl.getBoundingClientRect(), pw = r.width * logoEl._pad, k = (t - lp0) / 2600;
+   const r = logoEl.getBoundingClientRect(), pw = r.width * logoEl._pad, k = (t - lp0 - 400) / 3200;
    const e = reduce ? 1 : k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);   /* rises with a soft overshoot */
    gl.uniform4f(uLR, (r.left - pw) * scale, (innerHeight - r.bottom - pw) * scale, (r.width + 2 * pw) * scale, (r.height + 2 * pw) * scale);
-   gl.uniform1f(uLP, Math.max(0, e));
+   gl.uniform1f(uLP, Math.max(0, e) * (1 + .05 * Math.sin((t - lp0) / 900)));
   } else gl.uniform1f(uLP, 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   if (reduce) vis = false;                      /* reduced motion: one still frame */
