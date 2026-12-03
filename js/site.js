@@ -4,9 +4,9 @@ const MUSIC = (() => {
  if (pg === 'he') return { src: '/assets/music-he.mp3',
   ru: 'Rolla Coasta', en: 'Rolla Coasta', uz: 'Rolla Coasta', label: 'Rolla Coasta, «Constant Movement»',
   credit: 'Rolla Coasta — <i>Constant Movement</i> (Epidemic Sound)' };
- if (pg === 'lsm') return { src: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/9/90/Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg/Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg.mp3',
-  ru: 'Сати', en: 'Satie', uz: 'Sati', label: 'Эрик Сати, «Гимнопедия №1»',
-  credit: 'E. Satie — <i>Gymnopédie No. 1</i>, <a href="https://musopen.org">Musopen</a> (public domain)' };
+ if (pg === 'lsm') return { src: '/assets/music-ls.mp3',
+  ru: 'Pip Mondy', en: 'Pip Mondy', uz: 'Pip Mondy', label: 'Pip Mondy, «Every Father’s Dream»',
+  credit: 'Pip Mondy — <i>Every Father’s Dream</i> (Epidemic Sound)' };
  return { src: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/b/be/Clair_de_lune_%28Claude_Debussy%29_Suite_bergamasque.ogg/Clair_de_lune_%28Claude_Debussy%29_Suite_bergamasque.ogg.mp3',
   ru: 'Дебюсси', en: 'Debussy', uz: 'Debyussi', label: 'Клод Дебюсси, «Лунный свет»',
   credit: 'C. Debussy — <i>Clair de lune</i>, <a href="https://commons.wikimedia.org/wiki/File:Clair_de_lune_(Claude_Debussy)_Suite_bergamasque.ogg">Laurens Goedhart</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>)' };
