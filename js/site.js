@@ -1,3 +1,13 @@
+/* music per page: home — Debussy, LIGHT SIDE — Satie (both public-domain/free recordings from Wikimedia Commons) */
+const MUSIC = (() => {
+ const pg = document.body.dataset.page;
+ if (pg === 'lsm') return { src: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/9/90/Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg/Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg.mp3',
+  ru: 'Сати', en: 'Satie', uz: 'Sati', label: 'Эрик Сати, «Гимнопедия №1»',
+  credit: 'E. Satie — <i>Gymnopédie No. 1</i>, <a href="https://musopen.org">Musopen</a> (public domain)' };
+ return { src: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/b/be/Clair_de_lune_%28Claude_Debussy%29_Suite_bergamasque.ogg/Clair_de_lune_%28Claude_Debussy%29_Suite_bergamasque.ogg.mp3',
+  ru: 'Дебюсси', en: 'Debussy', uz: 'Debyussi', label: 'Клод Дебюсси, «Лунный свет»',
+  credit: 'C. Debussy — <i>Clair de lune</i>, <a href="https://commons.wikimedia.org/wiki/File:Clair_de_lune_(Claude_Debussy)_Suite_bergamasque.ogg">Laurens Goedhart</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>)' };
+})();
 /* DONA — shared site script: navigation, languages, painted background, music, cart, 3D candy videos */
 (function () {
 'use strict';
@@ -38,7 +48,7 @@ const NAV = `<nav class="top" aria-label="Главное меню">
   <a href="/cart" data-p="cart" class="cart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.3 11.2a2 2 0 0 1-2 1.8H8.3a2 2 0 0 1-2-1.8L5 8zM9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span data-en="Cart" data-uz="Savat">Корзина</span><span class="badge" id="badge"></span></a>
  </div>
  <div class="tools">
-  <button type="button" class="mus" id="mus" aria-pressed="false" aria-label="Музыка: Клод Дебюсси, «Лунный свет»"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.6" fill="currentColor"/><circle cx="16.5" cy="16" r="2.6" fill="currentColor"/></svg><span data-en="Debussy" data-uz="Debyussi">Дебюсси</span></button>
+  <button type="button" class="mus" id="mus" aria-pressed="false" aria-label="Музыка: ${MUSIC.label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.6" fill="currentColor"/><circle cx="16.5" cy="16" r="2.6" fill="currentColor"/></svg><span data-en="${MUSIC.en}" data-uz="${MUSIC.uz}">${MUSIC.ru}</span></button>
   <div class="lang" role="group" aria-label="Язык"><button type="button" data-l="ru">RU</button><button type="button" data-l="uz">UZ</button><button type="button" data-l="en">EN</button></div>
   <a class="mcart" href="/cart" aria-label="Корзина"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.3 11.2a2 2 0 0 1-2 1.8H8.3a2 2 0 0 1-2-1.8L5 8zM9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span class="badge" id="badge2"></span></a>
   <button type="button" class="burger" id="burger" aria-label="Меню" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
@@ -50,7 +60,7 @@ const FOOT = `<footer>
  <a href="https://instagram.com/donachocolab">Instagram</a>
  <a href="https://t.me/dona_chocolate">Telegram</a>
  <a href="https://t.me/dona_sales" data-en="Orders" data-uz="Buyurtmalar">Заказы</a>
- <p class="credit"><span data-en="Music" data-uz="Musiqa">Музыка</span>: C. Debussy — <i>Clair de lune</i>, <a href="https://commons.wikimedia.org/wiki/File:Clair_de_lune_(Claude_Debussy)_Suite_bergamasque.ogg">Laurens Goedhart</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>)</p>
+ <p class="credit"><span data-en="Music" data-uz="Musiqa">Музыка</span>: ${MUSIC.credit}</p>
 </footer>`;
 document.body.insertAdjacentHTML('afterbegin', '<canvas id="paint" aria-hidden="true"></canvas>' + NAV);
 document.body.insertAdjacentHTML('beforeend', FOOT + '<div class="toast" id="toast" role="status" aria-live="polite"></div>');
@@ -113,8 +123,8 @@ if (!CHOCO && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   requestAnimationFrame(tick) })();
 }
 
-/* ---------- music: Debussy, faded in and out ---------- */
-const TRACK = 'https://upload.wikimedia.org/wikipedia/commons/transcoded/b/be/Clair_de_lune_%28Claude_Debussy%29_Suite_bergamasque.ogg/Clair_de_lune_%28Claude_Debussy%29_Suite_bergamasque.ogg.mp3';
+/* ---------- music: its own piece on each collection page, faded in and out ---------- */
+const TRACK = MUSIC.src;
 let EL = null, fadeT = 0, waiting = false;
 const mus = $('#mus');
 function fade(v, ms, done) { clearInterval(fadeT); const a = EL.volume, t0 = performance.now(); fadeT = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); EL.volume = Math.max(0, Math.min(1, a + (v - a) * k)); if (k >= 1) { clearInterval(fadeT); done && done(); } }, 40); }
