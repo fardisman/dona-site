@@ -89,7 +89,9 @@ vec3 drop(vec3 cc, vec2 f, int i){
  cc *= 1. - .18*on*exp(-pow((dd - vr - .05)/.03, 2.))*max(0., dot(nd, vec2(.6, -.8)));
  vec2 e = dv/hs, uv = vec2(U.x + e.x*U.z, U.y - e.y*U.w);
  if (uv.x <= 0. || uv.y <= 0. || uv.x >= 1. || uv.y >= 1.) return cc;
- vec4 sp = X.y < 0. ? texture(MS, uv) : texture(FA, vec3(uv, X.y));
+ vec2 gdx = vec2(U.z/hs.x, 0.), gdy = vec2(0., -U.w/hs.y);   /* exact gradients: no mip jumps at the sprite's edge */
+ vec4 sp = X.y < 0. ? textureGrad(MS, uv, gdx, gdy) : textureGrad(FA, vec3(uv, X.y), gdx, gdy);
+ sp *= smoothstep(0., .004, min(min(uv.x, uv.y), min(1. - uv.x, 1. - uv.y)));
  if (sp.a < .003) return cc;
  vec3 c = min(sp.rgb/sp.a*1.22 + .03, 1.);
  c *= mix(vec3(1.), vec3(.6, .42, .28), .4*kk*exp(-max(vr - dd, 0.)/.06));
