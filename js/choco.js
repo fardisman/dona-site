@@ -82,17 +82,17 @@ vec3 drop(vec3 cc, vec2 f, int i){
  float vr = W.x + (.012*sin(an*5. + T*1.7 + float(i)) + .008*sin(an*11. - T*2.3))*kk + (1. - kk)*.8;
  vec2 nd = dv/max(length(dv), 1e-3);
  float sdd = length((dv - vec2(1., -1.)*hs*.14*lift)/(hs*(1. + .2*lift)));
- cc *= 1. - .55*X.w*smoothstep(0., .3, lift)*smoothstep(1.2 + .35*lift, .55, sdd);
+ cc *= 1. - .3*X.w*smoothstep(0., .3, lift)*smoothstep(1.05 + .2*lift, .7, sdd);
  float on = kk*smoothstep(.0, .08, W.x);
  float rim = exp(-pow((dd - vr - .025)/.022, 2.));
  cc += vec3(1., .86, .7)*.38*rim*on*(.3 + .7*max(0., dot(nd, vec2(-.6, .8))));
- cc *= 1. - .35*on*exp(-pow((dd - vr - .07)/.045, 2.))*max(0., dot(nd, vec2(.6, -.8)));
+ cc *= 1. - .18*on*exp(-pow((dd - vr - .05)/.03, 2.))*max(0., dot(nd, vec2(.6, -.8)));
  vec2 e = dv/hs, uv = vec2(U.x + e.x*U.z, U.y - e.y*U.w);
  if (uv.x <= 0. || uv.y <= 0. || uv.x >= 1. || uv.y >= 1.) return cc;
  vec4 sp = X.y < 0. ? texture(MS, uv) : texture(FA, vec3(uv, X.y));
  if (sp.a < .003) return cc;
- vec3 c = sp.rgb/sp.a;
- c *= mix(vec3(1.), vec3(.5, .32, .19), .62*kk*exp(-max(vr - dd, 0.)/.1));
+ vec3 c = min(sp.rgb/sp.a*1.22 + .03, 1.);
+ c *= mix(vec3(1.), vec3(.6, .42, .28), .4*kk*exp(-max(vr - dd, 0.)/.06));
  float streak = pow(abs(sin(an*4. + 1.1)), 5.)*.7 + .3*n(vec2(an*3. + 2., 4.1));
  float fe = W.y - .09*(1. - W.z)*streak;
  float film = (1. - kk)*W.z*smoothstep(fe - .01, fe + .06, dd);
@@ -166,7 +166,18 @@ void main(){
   if (TA.y > 0.) o.rgb *= 1. - .55*TB.y*(1. - .55*TA.y)*tsm(f + vec2(-.6, .9)*TR.w*.35*TA.y).g;   /* shadow of the falling title */
   if (u.x > 0. && u.y > 0. && u.x < 1. && u.y < 1.) {
    vec2 v = texture(TX, vec2(u.x, 1. - u.y)).rg;
-   vec3 tc = vec3(.97, .93, .87);
+   /* solid 3D letters: bevelled face lit like the chocolate, and an extruded side going down-right */
+   float ep = 1.5;
+   float gx = tsm(f + vec2(ep, 0.)).g - tsm(f - vec2(ep, 0.)).g, gy = tsm(f + vec2(0., ep)).g - tsm(f - vec2(0., ep)).g;
+   vec3 Nt = normalize(vec3(-gx, -gy, .09));
+   vec3 Lt = normalize(vec3(-.45, .55, .7)), Ht = normalize(Lt + vec3(0., 0., 1.));
+   float dft = clamp(dot(Nt, Lt), 0., 1.), spt = pow(clamp(dot(Nt, Ht), 0., 1.), 48.);
+   vec3 tc = vec3(.97, .93, .87)*(.62 + .45*dft) + vec3(1., .95, .85)*.55*spt;
+   float dep = TR.w*.05*(TA.x < 1.5 ? 1. - .85*TA.z : 1. - .9*TA.w), side = 0., sl = 0.;
+   for (int j = 1; j <= 10; j++) { float fj = float(j)/10.; float a = tsm(f - vec2(-.55, .83)*dep*fj).r; if (a > side) { side = a; sl = fj; } }
+   side *= 1. - v.r;
+   vec3 scol = mix(vec3(.78, .66, .52), vec3(.38, .26, .17), sl);           /* side face darkens with depth */
+   o.rgb = mix(o.rgb, scol, side*TB.y*(TA.x < 1.5 ? smoothstep(1., .5, TA.z) : 1. - smoothstep(.15, .7, TA.w)));
    float vis, fr;
    o.rgb *= 1. - .28*TB.y*v.g*(1. - v.r)*smoothstep(.3, 0., TA.y);           /* the letters sit in the chocolate */
    if (TA.x < 1.5) {                                                       /* sinks: the chocolate closes over the strokes from their edges inward */
