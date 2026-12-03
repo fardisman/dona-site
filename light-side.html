@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LIGHT SIDE OF THE MOON — DONA</title>
-<meta name="description" content="DONA LIGHT SIDE OF THE MOON: три новых вкуса в одной белой коробке — круглая, квадратная и батончик.">
+<meta name="description" content="DONA LIGHT SIDE OF THE MOON — ноктюрн в белой коробке: 17 конфет ручной работы, три вкуса и три формы, каждая в своей фольге.">
 <meta name="theme-color" content="#1e0e06">
 <link rel="icon" href="/assets/logo-oval.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +18,7 @@
  <section class="ttlhero"><div class="stage"><h1 class="big serif" style="font-size:clamp(26px,8.2vw,150px);letter-spacing:.04em;line-height:1.02">LIGHT SIDE OF THE MOON</h1></div><span class="scrollhint" aria-hidden="true"></span></section>
  <header class="phead wrap center">
   <p class="kicker" data-en="New collection" data-uz="Yangi to‘plam">Новая коллекция</p>
-  <p class="sub" data-en="17 chocolates and three new flavours in one white box — rounds, squares and bars, each in its own foil." data-uz="Bitta oq qutida uchta yangi ta’m — dumaloq, kvadrat va batoncha, har biri o‘z folgasida.">17 конфет и три новых вкуса в одной белой коробке — круглые, квадратные и батончики, каждая в своей фольге.</p>
+  <p class="sub" data-en="A nocturne in a white box: 17 pieces, three new flavours and three shapes — rounds, squares and bars, each in its own foil." data-uz="Oq qutidagi noktyurn: 17 ta konfet, uchta yangi ta’m va uchta shakl — dumaloq, kvadrat va batonchalar, har biri o‘z folgasida.">Ноктюрн в белой коробке: 17 конфет, три новых вкуса и три формы — круглые, квадратные и батончики, каждая в своей фольге.</p>
  </header>
 
  <section class="wrap">
@@ -42,8 +42,8 @@
  <section class="pad">
   <div class="wrap">
    <div class="center rv">
-    <h2 class="big" data-en="Three flavours. Three shapes." data-uz="Uchta ta’m. Uchta shakl.">Три вкуса. Три формы.</h2>
-    <p class="sub" data-en="Seen from above — the way you meet them when you open the box. Hover or tap to turn them." data-uz="Yuqoridan — qutini ochganingizda ularni shunday ko‘rasiz. Aylantirish uchun ustiga olib boring yoki bosing.">Вид сверху — такими вы встретите их, открыв коробку. Наведите или нажмите, чтобы повернуть.</p>
+    <h2 class="big" data-en="Three voices of a moonlit night." data-uz="Oydin tunning uch ovozi.">Три голоса лунной ночи.</h2>
+    <p class="sub" data-en="This is how they greet you when you lift the lid. Hover or tap, and the piece turns." data-uz="Qopqoqni ochganingizda ular sizni aynan shunday kutib oladi. Ustiga olib boring yoki bosing — konfet aylanadi.">Так они встретят вас, когда вы поднимете крышку. Наведите или нажмите — и конфета повернётся.</p>
    </div>
    <div class="lsrow" id="lsrow"></div>
   </div>
@@ -51,14 +51,14 @@
 </main>
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
 <script src="/js/choco.js?v=72"></script>
-<script src="/js/site.js?v=47"></script>
+<script src="/js/site.js?v=48"></script>
 <script>
 (function(){
 const D=window.DONA,{$,$$,T}=D;
 const LS=[
- {k:'dark_caramel',c:'#7f7ae0',ru:['Тёмная карамель','Круглая · фиолетовая фольга'],en:['Dark Caramel','Round · violet foil'],uz:['Qora karamel','Dumaloq · binafsha folga']},
- {k:'salted_caramel',c:'#e6b54a',ru:['Солёная карамель','Квадратная · золотая фольга'],en:['Salted Caramel','Square · gold foil'],uz:['Tuzli karamel','Kvadrat · oltin folga']},
- {k:'macadamia_bar',c:'#cfd3d8',ru:['Макадамия','Батончик · серебряная фольга'],en:['Macadamia','Bar · silver foil'],uz:['Makadamiya','Batoncha · kumush folga']}
+ {k:'dark_caramel',c:'#7f7ae0',ru:['Тёмная карамель','Круг в фиолетовой фольге — цвета сумерек'],en:['Dark Caramel','A round in violet foil, the colour of dusk'],uz:['Qora karamel','Binafsha folgadagi doira — shom rangi']},
+ {k:'salted_caramel',c:'#e6b54a',ru:['Солёная карамель','Квадрат в золотой фольге — как лунная дорожка на воде'],en:['Salted Caramel','A square in gold foil, like a path of moonlight on water'],uz:['Tuzli karamel','Oltin folgadagi kvadrat — suvdagi oy yo‘lidek']},
+ {k:'macadamia_bar',c:'#cfd3d8',ru:['Макадамия','Батончик в серебре — как сама луна'],en:['Macadamia','A bar in silver, like the moon itself'],uz:['Makadamiya','Kumushdagi batoncha — oyning o‘zidek']}
 ];
 $('#lsrow').innerHTML=LS.map(x=>`<div class="lsc rv" style="--c:${x.c}" tabindex="0">
  <div class="pic"><img class="top" src="/media/ls-top-${x.k}.webp?v=30" alt="" loading="lazy"><img class="side" src="/media/ls-side-${x.k}.webp?v=30" alt="" loading="lazy"></div>

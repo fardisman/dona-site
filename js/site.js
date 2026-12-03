@@ -24,21 +24,21 @@ const T = (ru, en, uz) => lang === 'en' ? en : lang === 'uz' ? (uz ?? ru) : ru;
 /* ---------- the four HIGH-END flavours and the Light Side box (shared data) ---------- */
 const HE = [
  {k: 'macadamia', name: 'Macadamia Caramel', ui: '#d9dde4', kick: 'Milk · Hawaii',
-  ru: 'Макадамия в мягкой карамели и нежном молочном шоколаде. Тянущаяся, маслянистая, ни на что не похожая.',
-  en: 'Macadamia in soft caramel and delicate milk chocolate. Smooth, buttery and unlike anything else.',
-  uz: 'Yumshoq karamel va nozik sutli shokoladdagi makadamiya. Cho‘ziluvchan, moyli, hech narsaga o‘xshamaydi.'},
+  ru: 'Медленная, тягучая мелодия: макадамия, укрытая мягкой карамелью и нежным молочным шоколадом. Сливочная, маслянистая — она звучит ещё долго после последнего кусочка.',
+  en: 'A slow, lingering melody: macadamia wrapped in soft caramel and delicate milk chocolate. Creamy and buttery, it keeps playing long after the last bite.',
+  uz: 'Sekin, cho‘ziluvchan kuy: yumshoq karamel va nozik sutli shokoladga o‘ralgan makadamiya. Qaymoqli, moyli — oxirgi tishlamdan keyin ham uzoq yangraydi.'},
  {k: 'walnuts', name: 'Salted Walnuts', ui: '#ff3b46', kick: 'Milk · Uzbekistan',
-  ru: 'Карамелизованные грецкие орехи с морской солью в молочном шоколаде. Идеальный баланс.',
-  en: 'Caramelised walnuts with sea salt in milk chocolate. The perfect balance.',
-  uz: 'Dengiz tuzi bilan karamellangan yong‘oqlar sutli shokoladda. Mukammal muvozanat.'},
+  ru: 'Контрапункт сладкого и солёного: карамелизованный грецкий орех и морская соль в молочном шоколаде. Два голоса — и ни один не перебивает другой.',
+  en: 'A counterpoint of sweet and salt: caramelised walnut and sea salt in milk chocolate. Two voices, and neither drowns out the other.',
+  uz: 'Shirin va sho‘r kontrapunkti: karamellangan yong‘oq va dengiz tuzi sutli shokoladda. Ikki ovoz — biri ikkinchisini bosib ketmaydi.'},
  {k: 'chamoq', name: 'Chamoq Mayiz', ui: '#f0a640', kick: 'Milk · Uzbekistan',
-  ru: 'Обжаренные семена и вяленый изюм в молочном шоколаде. Вкус узбекской традиции.',
-  en: 'Roasted seeds and sun-dried raisins in milk chocolate. The taste of Uzbek tradition.',
-  uz: 'Sutli shokoladdagi qovurilgan urug‘lar va mayiz. O‘zbek an’anasining ta’mi.'},
+  ru: 'Народная песня в золотой раме: обжаренные семена и вяленый изюм в молочном шоколаде. Вкус, который в Узбекистане узнают с первой ноты.',
+  en: 'A folk song in a golden frame: roasted seeds and sun-dried raisins in milk chocolate. A taste Uzbekistan recognises from the very first note.',
+  uz: 'Oltin ramkadagi xalq qo‘shig‘i: sutli shokoladdagi qovurilgan urug‘lar va mayiz. O‘zbekistonda birinchi notasidanoq taniladigan ta’m.'},
  {k: 'pistachio', name: 'Pistachio Pate', ui: '#a8d86e', kick: 'Milk · Iran',
-  ru: 'Тонко перемолотая фисташковая паста в молочном шоколаде. Яркий цвет, насыщенный вкус.',
-  en: 'Finely ground pistachio paste in milk chocolate. Vivid colour, rich taste.',
-  uz: 'Sutli shokoladdagi mayin maydalangan pista pastasi. Yorqin rang, boy ta’m.'}
+  ru: 'Самый смелый мазок на холсте: тонко перемолотая фисташковая паста в молочном шоколаде. Насыщенный цвет, глубокий бархатный вкус.',
+  en: 'The boldest stroke on the canvas: finely ground pistachio paste in milk chocolate. Saturated colour, a deep, velvety taste.',
+  uz: 'Kartinadagi eng dadil chiziq: sutli shokoladdagi mayin maydalangan pista pastasi. To‘yingan rang, chuqur baxmaldek ta’m.'}
 ];
 const BOXC = {white: ['Белая', 'White', 'Oq'], black: ['Чёрная', 'Black', 'Qora'], red: ['Красная', 'Red', 'Qizil']};
 
