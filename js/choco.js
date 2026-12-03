@@ -19,6 +19,7 @@ uniform sampler2D MS; uniform sampler2DArray FA;
 /* up to 3 candies drawn into the chocolate (magnet + foil candies): SR ellipse centre/half size, SW (visible radius, film edge,
    film amount, rest radius), SX (lift, texture layer or -1 for the magnet sprite, seconds since landing, presence), SU ellipse in the image */
 uniform sampler2D TX; uniform vec4 TR; uniform vec4 TA; uniform vec4 TB;
+uniform sampler2D HM; uniform float HMon;   /* page headings pressed into the chocolate: R = letters (softened), G = wider halo */
 uniform vec4 MX;   /* magnet: cleared field radius (px), candy opacity, seconds since it landed, height while falling */
 uniform vec4 SR[3]; uniform vec4 SW[3]; uniform vec4 SX[3]; uniform vec4 SU[3]; uniform int SN;
 /* integer hash: stays exact however long the page is open (float hashes drift into visible blocks over time) */
@@ -140,7 +141,8 @@ float ttl(vec2 fc){
  h += .38*exp(-tau*1.1)*sin((d - ring)*9.)*exp(-(d - ring)*(d - ring)*2.)*step(0., tau)*smoothstep(3.2, 2.2, d);
  return h*TB.y;
 }
-float obj(vec2 fc){ return max(lg(fc), CN > 0 ? candy(fc) : 0.) + mag(fc) + ttl(fc); }
+float hds(vec2 fc){ if (HMon <= 0.) return 0.; vec2 m = texture(HM, vec2(fc.x/R.x, 1. - fc.y/R.y)).rg; return (.62*m.g - .78*m.r)*HMon; }   /* dent under the letters, chocolate piled up around them */
+float obj(vec2 fc){ return max(lg(fc), CN > 0 ? candy(fc) : 0.) + mag(fc) + ttl(fc) + hds(fc); }
 out vec4 o;
 float fbm(vec2 p){ float v=0., a=.5; mat2 r=mat2(.8,.6,-.6,.8); for(int k=0;k<${PHONE ? 3 : 4};k++){ v+=a*n(p); p=r*p*2.03+3.1; a*=.5; } return v; }
 void main(){
@@ -350,6 +352,58 @@ void main(){
   gl.activeTexture(gl.TEXTURE0);
   if (!tOn) { tOn = true; tT0 = performance.now(); tEl.classList.add('tgl'); }
  };
+ /* headings on the page press into the chocolate: each heading's letters are drawn once (small, softened) and every frame
+    they are placed where the heading is on screen, into a low-resolution mask the shader reads */
+ const HS = 4, hmC = document.createElement('canvas'), hmX = hmC.getContext('2d'), hmT = gl.createTexture();
+ gl.uniform1i(gl.getUniformLocation(pr, 'HM'), 4); const uHMon = gl.getUniformLocation(pr, 'HMon');
+ let heads = [], hmLast = -1, hmDirty = true;
+ const softCopy = (src, f) => { const a = document.createElement('canvas'); a.width = Math.max(1, Math.round(src.width / f)); a.height = Math.max(1, Math.round(src.height / f));
+  const x = a.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, a.width, a.height); return a; };
+ const headBuild = () => {
+  heads = [...document.querySelectorAll('main h2, main h3, main .big')].filter(e => !e.closest('.ttlhero') && !e.closest('nav') && e.textContent.trim()).map(el => {
+   const r = el.getBoundingClientRect(); if (!r.width) return null;
+   const cs = getComputedStyle(el), fs = parseFloat(cs.fontSize), pad = fs * .7, k = 1 / HS;
+   const W = Math.ceil((r.width + 2 * pad) * k), H = Math.ceil((r.height + 2 * pad) * k);
+   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+   x.font = `${cs.fontStyle} ${cs.fontWeight} ${fs * k}px ${cs.fontFamily}`; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff';
+   if ('letterSpacing' in x) x.letterSpacing = (parseFloat(cs.letterSpacing) || 0) * k + 'px';
+   const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), rg = document.createRange(); let nd;
+   while ((nd = tw.nextNode())) { const re = /\S+/g; let m; while ((m = re.exec(nd.data))) {
+    rg.setStart(nd, m.index); rg.setEnd(nd, m.index + m[0].length); const wr = rg.getBoundingClientRect(); if (!wr.width) continue;
+    const mt = x.measureText(m[0]), asc = mt.fontBoundingBoxAscent / k, dsc = mt.fontBoundingBoxDescent / k;
+    x.fillText(m[0], (wr.left - r.left + pad) * k, (wr.top + (wr.height - asc - dsc) / 2 + asc - r.top + pad) * k); } }
+   /* R: letters slightly softened; G: a wide soft halo (downscale then upscale = blur that works in every browser) */
+   const out = document.createElement('canvas'); out.width = W; out.height = H; const o = out.getContext('2d');
+   const n1 = softCopy(c, 1.6), w1 = softCopy(softCopy(c, 4), 2);
+   o.fillStyle = '#000'; o.fillRect(0, 0, W, H); o.globalCompositeOperation = 'lighter';
+   const tint = (img, col) => { const t = document.createElement('canvas'); t.width = W; t.height = H; const tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high';
+    tx.drawImage(img, 0, 0, W, H); tx.globalCompositeOperation = 'source-in'; tx.fillStyle = col; tx.fillRect(0, 0, W, H); return t; };
+   o.drawImage(tint(n1, '#f00'), 0, 0); o.drawImage(tint(w1, '#0f0'), 0, 0); o.drawImage(tint(w1, '#0f0'), 0, 0);
+   return { el, cv: out, pad, dx: r.left, dy: r.top + scrollY };
+  }).filter(Boolean);
+  hmDirty = true;
+ };
+ const headDraw = () => {
+  const W = Math.max(2, Math.round(innerWidth / HS)), H = Math.max(2, Math.round(innerHeight / HS));
+  if (hmC.width !== W || hmC.height !== H) { hmC.width = W; hmC.height = H; }
+  hmX.globalCompositeOperation = 'source-over'; hmX.fillStyle = '#000'; hmX.fillRect(0, 0, W, H); hmX.globalCompositeOperation = 'lighter';
+  let any = false;
+  for (const h of heads) { const r = h.el.getBoundingClientRect(); if (r.bottom < -100 || r.top > innerHeight + 100 || !r.width) continue;
+   const op = parseFloat(getComputedStyle(h.el).opacity); if (op < .05) continue;
+   hmX.globalAlpha = Math.min(1, op); hmX.drawImage(h.cv, (r.left - h.pad) / HS, (r.top - h.pad) / HS); any = true; }
+  hmX.globalAlpha = 1;
+  gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, hmT);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, hmC);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1f(uHMon, any ? 1 : 0);
+ };
+ (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(() => { try { headBuild(); } catch (e) { console.warn('heads', e); } }, 400));
+ { let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { try { headBuild(); } catch (e) {} }, 300); }); }
+ /* headings rendered later by scripts (HIGH-END candies, language switch) */
+ setTimeout(() => { try { headBuild(); } catch (e) {} }, 2500);
+ document.addEventListener('dona:lang', () => setTimeout(() => { try { headBuild(); } catch (e) {} }, 100));
  if (tMode) {
   const go = () => { try { tBuild(); } catch (e) { console.warn('title', e); } if (!tOn) tEl.classList.add('tfail'); };
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(go, 60));
@@ -527,6 +581,7 @@ void main(){
     } else gl.uniform4f(uMX, 0, 0, -1, 0);
    }
   }
+  if (heads.length && (hmDirty || scrollY !== hmLast || (t | 0) % 6 === 0)) { hmLast = scrollY; hmDirty = false; headDraw(); }
   if (tOn) {
    const r = tEl.getBoundingClientRect(), s = scale, k = (t - tT0) / 1000;
    let sc = 1, lift = 0, sink = 0, flood = 0, fade = Math.min(1, k / .35);
