@@ -1,6 +1,9 @@
 /* music per page: home — Debussy, LIGHT SIDE — Satie (both public-domain/free recordings from Wikimedia Commons) */
 const MUSIC = (() => {
  const pg = document.body.dataset.page;
+ if (pg === 'he') return { src: '/assets/music-he.mp3',
+  ru: 'Rolla Coasta', en: 'Rolla Coasta', uz: 'Rolla Coasta', label: 'Rolla Coasta, «Constant Movement»',
+  credit: 'Rolla Coasta — <i>Constant Movement</i> (Epidemic Sound)' };
  if (pg === 'lsm') return { src: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/9/90/Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg/Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg.mp3',
   ru: 'Сати', en: 'Satie', uz: 'Sati', label: 'Эрик Сати, «Гимнопедия №1»',
   credit: 'E. Satie — <i>Gymnopédie No. 1</i>, <a href="https://musopen.org">Musopen</a> (public domain)' };
