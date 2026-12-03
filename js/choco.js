@@ -18,9 +18,9 @@ float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.);
 float fbm(vec2 p){ float v=0., a=.5; mat2 r=mat2(.8,.6,-.6,.8); for(int k=0;k<4;k++){ v+=a*n(p); p=r*p*2.03+3.1; a*=.5; } return v; }
 void main(){
  vec2 uv = gl_FragCoord.xy / R.y;
- vec2 p = uv*.95 + vec2(0., S.y*.00035);            /* the surface drifts gently as the page scrolls */
+ vec2 p = uv*.8 + vec2(0., S.y*.00035);            /* the surface drifts gently as the page scrolls */
  /* pointer smears the chocolate: a soft swirl that fades after the pointer stops */
- vec2 d = p - (M.xy/R.y*.95 + vec2(0., S.y*.00035)); float w = exp(-dot(d,d)*9.)*M.z;
+ vec2 d = p - (M.xy/R.y*.8 + vec2(0., S.y*.00035)); float w = exp(-dot(d,d)*9.)*M.z;
  p += vec2(-d.y, d.x)*w*1.4 + d*w*.3;
  float t = T*.07;
  vec2 q = vec2(fbm(p + vec2(0., t)), fbm(p + vec2(5.2, 1.3) - t*.8));
@@ -31,14 +31,14 @@ void main(){
  vec3 N = normalize(vec3(h - hx, h - hy, e*1.1));
  vec3 L = normalize(vec3(-.45, .55, .7)), V = vec3(0,0,1), Hv = normalize(L+V);
  float dif = clamp(dot(N,L), 0., 1.);
- float spec = pow(clamp(dot(N,Hv),0.,1.), 40.);
+ float spec = pow(clamp(dot(N,Hv),0.,1.), 60.) + .35*pow(clamp(dot(N,Hv),0.,1.), 220.);
  float sheen = pow(clamp(dot(N,Hv),0.,1.), 8.);
  float fres = pow(1. - clamp(N.z,0.,1.), 3.);
- vec3 dark = vec3(.12,.05,.022), milk = vec3(.36,.18,.085), cocoa = vec3(.23,.105,.048);
+ vec3 dark = vec3(.10,.042,.018), milk = vec3(.40,.205,.10), cocoa = vec3(.24,.11,.05);
  vec3 col = mix(dark, cocoa, smoothstep(.25,.75,h));
  col = mix(col, milk, smoothstep(.62,.95,h)*.55 + q.x*.12);
  col *= .5 + .65*dif;
- col += vec3(1., .84, .68)*spec*.42 + vec3(.6,.34,.18)*sheen*.16 + vec3(.4,.22,.12)*fres*.12;
+ col += vec3(1., .86, .72)*spec*.5 + vec3(.6,.34,.18)*sheen*.16 + vec3(.4,.22,.12)*fres*.12;
  /* keep text readable: deeper toward the edges and behind the page centre column */
  vec2 c = gl_FragCoord.xy/R - .5; col *= 1. - dot(c,c)*.7;
  col *= .88 - .18*exp(-c.x*c.x*14.);
@@ -53,7 +53,7 @@ void main(){
  const la = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
  const uR = gl.getUniformLocation(pr, 'R'), uT = gl.getUniformLocation(pr, 'T'), uM = gl.getUniformLocation(pr, 'M'), uS = gl.getUniformLocation(pr, 'S');
  const small = innerWidth < 760 || (navigator.hardwareConcurrency || 4) <= 4;
- let scale = small ? .4 : .55, W, H;
+ let scale = small ? .55 : Math.min(.85, 1.4 / (devicePixelRatio || 1)), W, H;
  const size = () => { W = cv.width = Math.max(2, Math.round(innerWidth * scale)); H = cv.height = Math.max(2, Math.round(innerHeight * scale)); gl.viewport(0, 0, W, H); gl.uniform2f(uR, W, H); };
  document.body.prepend(cv); document.documentElement.classList.add('has-choco'); size(); addEventListener('resize', size);
  /* pointer: position eases toward the cursor, strength rises while moving and fades when still */
@@ -65,7 +65,7 @@ void main(){
   requestAnimationFrame(frame);
   if (!vis || t - last < 30) return;           /* ~30 fps is smooth for slow liquid */
   const dt = t - last; last = t;
-  if (dt > 60 && ++slow > 20 && scale > .3) { scale -= .08; size(); slow = 0; }   /* weak device: drop resolution */
+  if (dt > 60 && ++slow > 20 && scale > .35) { scale -= .06; size(); slow = 0; }   /* weak device: drop resolution */
   mx += (tx - mx) * .12; my += (ty - my) * .12; mt *= .94; ms += (mt - ms) * .15;
   gl.uniform1f(uT, reduce ? 20 : (t - t0) / 1000);
   gl.uniform3f(uM, mx * scale, (innerHeight - my) * scale, ms);
