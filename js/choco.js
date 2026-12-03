@@ -15,6 +15,7 @@ uniform vec2 R; uniform float T; uniform vec3 M; uniform vec2 S;
 uniform sampler2D LG; uniform vec4 LR; uniform float LP; uniform float MF;
 uniform vec4 CB[20]; uniform vec4 CP[20]; uniform int CN;
 uniform vec4 MG; uniform float MGT;
+uniform sampler2D MS; uniform vec4 MGR; uniform vec4 MGW; uniform vec4 MGC;
 /* integer hash: stays exact however long the page is open (float hashes drift into visible blocks over time) */
 float h21(vec2 p){ p = mod(p, 1024.); p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }   /* cell ids wrapped: stays exact however long the page is open */
 float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.);
@@ -50,7 +51,7 @@ float candy(vec2 fc){
    a strand of chocolate pulled up as it leaves, and rings running outward when it lands */
 float mag(vec2 fc){
  if (MG.z <= 0.) return 0.;
- vec2 q = (fc - MG.xy) / MG.z; q.y *= 1.6; float d = length(q), L = MG.w;
+ vec2 q = (fc - MG.xy) / MG.z; q.y *= 3.1; float d = length(q), L = MG.w;
  float rest = 1. - smoothstep(0., .25, L);
  float h = rest * (.6*exp(-abs(d - 1.)*4.5) - .25*exp(-d*d*2.));
  float pull = smoothstep(0., .12, L) * (1. - smoothstep(.12, .45, L));
@@ -104,6 +105,65 @@ void main(){
  vec2 c = gl_FragCoord.xy/R - .5; col *= 1. - dot(c,c)*.45;
  col *= 1.02 - .14*exp(-c.x*c.x*14.);
  o = vec4(pow(col, vec3(.95)), 1.);
+ /* magnet candy, drawn here so the chocolate really holds it: the pool covers its lower part along a curved,
+    glossy meniscus, reflects it, keeps a film on the foil when it is lifted, and pulls a strand after it */
+ if (MGR.z > 0.) {
+  vec2 f = gl_FragCoord.xy;
+  float ex = MGW.x, py = MGW.y, rx = MGW.z, rr = MGW.w, K = .32, H = MGR.w, lift = max(MG.w, 0.);
+  if (f.x > MGR.x - rr*.4 && f.x < MGR.x + MGR.z + rr*.4 && f.y > py - H*1.05 && f.y < MGR.y + H + 2.) {
+   vec3 cc = o.rgb;
+   float kk = smoothstep(0., rr*.3, rx);                                  /* 1 while the candy touches the chocolate */
+   float u = (f.x - ex) / max(rx, 1.);
+   float yw = py - rx*K*sqrt(max(0., 1. - u*u));                         /* front arc of the contact ellipse */
+   float ym = yw + H*(.012 + .009*(.5 + .5*sin(u*6.5 + T*1.6)))*kk*smoothstep(1., .55, abs(u));   /* chocolate creeps up the foil */
+   /* soft shadow of the lifted candy on the pool, widening as it rises */
+   vec2 sd = (f - vec2(ex + rr*.1, py - rr*K*.3)) / (vec2(rr, rr*K*1.4) * (1. + .8*lift));
+   cc *= 1. - (.1 + .38*smoothstep(0., .35, lift)) / (1. + 1.2*lift) * exp(-dot(sd, sd)*1.4);
+   /* reflection in the glossy pool: what is above the surface, mirrored, rippled, fading with depth */
+   float dr = py - f.y;
+   if (dr > 0.) {
+    float rip = sin(dr/(H*.03) - T*2.3)*H*.006*(1. + .6*exp(-MGT*1.2));
+    vec2 rs = vec2(f.x + rip - MGR.x, 2.*py - f.y - MGR.y) / MGR.zw;
+    if (rs.x > 0. && rs.y > 0. && rs.x < 1. && rs.y < 1.) {
+     vec4 rc = texture(MS, vec2(rs.x, 1. - rs.y));
+     cc += rc.rgb * vec3(.78, .52, .33) * .4 * exp(-dr/(H*.3)) * smoothstep(ym - 1., ym + 2., 2.*py - f.y) * step(f.y, ym);
+    }
+   }
+   /* a strand of chocolate follows the candy out, necks and lets go */
+   float yb = MGR.y + H*.012, y0 = py - rr*K*.75, gap = yb - y0;
+   if (MGC.z > 0. && gap > 0. && f.y > y0 - 3. && f.y < yb + 3.) {
+    float st = gap/(H*.26), t = clamp((f.y - y0)/gap, 0., 1.);
+    float wd = rr*.25*(1. - .62*min(st, 1.))*(.34 + .66*pow(abs(t*2. - 1.), 1.5)) + 1.5;
+    float dx = (f.x - ex - sin(t*3. + T*1.3)*rr*.025*st) / wd;
+    float cov = smoothstep(1., .75, abs(dx)) * smoothstep(1., .82, st) * MGC.z;
+    float nz = sqrt(max(0., 1. - dx*dx));
+    vec3 scol = vec3(.16, .07, .033)*(.55 + .85*nz) + vec3(1., .86, .7)*.5*exp(-pow((dx + .4)/.17, 2.));
+    cc = mix(cc, scol, cov);
+   }
+   /* the candy itself */
+   vec2 su = (f - MGR.xy) / MGR.zw;
+   if (su.x > 0. && su.y > 0. && su.x < 1. && su.y < 1.) {
+    vec4 s = texture(MS, vec2(su.x, 1. - su.y));
+    if (s.a > .003) {
+     vec3 c = s.rgb / s.a;
+     float k = exp(-max(f.y - ym, 0.)/(H*.075)) * kk;                    /* warm brown bounce + occlusion at the chocolate line */
+     c *= mix(vec3(1.), vec3(.5, .32, .19), .62*k);
+     /* chocolate film left on the foil, sliding down after it leaves the pool */
+     float uf = clamp((f.x - ex)/rr, -1., 1.);
+     float dr2 = 1. - MGC.y;                                              /* how far it has drained */
+     float streak = pow(abs(sin(uf*5.7 + 1.1)), 5.) * .7 + .3*n(vec2(uf*9. + 2., 4.1));
+     float fl = MGR.y + H*MGC.x - rr*K*sqrt(1. - uf*uf) - H*.11*dr2*(1. - streak);   /* drains unevenly: streaks stay higher */
+     float film = MGC.y * smoothstep(fl + 1.5, fl - H*.035, f.y) * (.75 + .25*smoothstep(fl - H*.03, fl - H*.12, f.y));
+     float lu = dot(c, vec3(.3, .55, .15));
+     vec3 fc2 = mix(vec3(.1, .045, .022), vec3(.44, .23, .11), smoothstep(.12, .85, lu)) + vec3(1., .86, .7)*.75*pow(lu, 5.);
+     c = mix(c, fc2, film*.93);
+     cc += vec3(1., .86, .7)*.3*exp(-pow((ym - f.y - 1.6)/1.3, 2.))*s.a*kk;   /* glossy meniscus line */
+     cc = mix(cc, c, s.a * smoothstep(ym - 1., ym + 1., f.y));
+    }
+   }
+   o.rgb = cc;
+  }
+ }
 }`;
  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(x); return x; };
  let pr;
@@ -116,6 +176,26 @@ void main(){
  const uCB = gl.getUniformLocation(pr, 'CB'), uCP = gl.getUniformLocation(pr, 'CP'), uCN = gl.getUniformLocation(pr, 'CN');
  const uMG = gl.getUniformLocation(pr, 'MG'), uMGT = gl.getUniformLocation(pr, 'MGT');
  let mgLand = -1e9, mgPrevL = 1;
+ const uMGR = gl.getUniformLocation(pr, 'MGR'), uMGW = gl.getUniformLocation(pr, 'MGW'), uMGC = gl.getUniformLocation(pr, 'MGC');
+ gl.uniform1i(gl.getUniformLocation(pr, 'MS'), 1);
+ /* the magnet candy is drawn by the shader (so the chocolate can hold it); the <img> stays for layout and as the fallback */
+ const mgEl = document.querySelector('.magnet img');
+ let mgOn = false, mgAsp = 489 / 520;
+ if (mgEl) {
+  const im = new Image(); im.src = mgEl.getAttribute('src');
+  im.onload = () => {
+   const tx = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tx);
+   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+   gl.generateMipmap(gl.TEXTURE_2D);
+   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+   gl.activeTexture(gl.TEXTURE0);
+   mgAsp = im.height / im.width; mgOn = true; mgEl.classList.add('mg-gl'); mgEl.parentElement.classList.add('gl');
+   if (reduce) { vis = true; }
+  };
+ }
  const MAXC = 20, cbA = new Float32Array(MAXC * 4), cpA = new Float32Array(MAXC * 4);
  const uR = gl.getUniformLocation(pr, 'R'), uT = gl.getUniformLocation(pr, 'T'), uM = gl.getUniformLocation(pr, 'M'), uS = gl.getUniformLocation(pr, 'S');
  const small = innerWidth < 760 || (navigator.hardwareConcurrency || 4) <= 4;
@@ -233,27 +313,33 @@ void main(){
    cpA.set([0, reduce ? .45 : bump, 0, ml], cn * 4); cn++;
   }
   gl.uniform4fv(uCB, cbA); gl.uniform4fv(uCP, cpA); gl.uniform1i(uCN, cn);
-  /* magnet candy: lifted, held, dropped into the chocolate, rests, again */
-  const mg = document.querySelector('.magnet img');
-  if (mg) {
-   const r = mg.getBoundingClientRect();
+  /* magnet candy: lifted out of the chocolate, held, dropped back in, rests half-sunk, again */
+  if (mgEl) {
+   const r = mgEl.getBoundingClientRect();
    if (r.bottom > -40 && r.top < innerHeight + 40 && r.width) {
     const ph = reduce ? .85 : ((t - t0) / 4200) % 1;
-    const eo = x => 1 - Math.pow(1 - x, 3), ei = x => x * x * x;
+    const eo = x => 1 - Math.pow(1 - x, 3), ei = x => x * x * x, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
     let L = ph < .3 ? eo(ph / .3) : ph < .45 ? 1 : ph < .58 ? 1 - ei((ph - .45) / .13) : 0;
-    if (ph >= .58 && ph < .66) L = -.06 * Math.sin((ph - .58) / .08 * Math.PI);   /* lands a touch deep, springs back */
+    if (ph >= .58 && ph < .66) L = -.07 * Math.sin((ph - .58) / .08 * Math.PI);   /* lands a touch deep, springs back */
     if (mgPrevL > .05 && L <= .05) mgLand = t;
     mgPrevL = L;
-    const lift = Math.max(0, L);
-    mg.style.translate = `0 ${(-lift * 20 - L * 0 + (L < 0 ? -L * 40 : 0)).toFixed(2)}%`;
-    mg.style.setProperty('--sub', (1 - Math.min(1, lift / .2)).toFixed(3));
-    const ty = parseFloat(getComputedStyle(mg).translate.split(' ')[1]) || 0;
-    const baseTop = r.top - ty;   /* translate is in px in the computed value */
-    const cx = r.left + r.width / 2, cy = baseTop + r.height * .8;
-    gl.uniform4f(uMG, cx * scale, (innerHeight - cy) * scale, r.width * .36 * scale, lift);
+    const lift = Math.max(0, L), REST = .3;                       /* share of the candy under the chocolate while it rests */
+    const w = r.width, h = w * mgAsp, baseTop = r.top + (r.height - h) / 2;
+    const top = baseTop - lift * .44 * h + (L < 0 ? -L * .5 * h : 0);
+    const pool = baseTop + h * (1 - REST);                         /* screen y of the chocolate surface at the candy */
+    const v = (top + h - pool) / h;                                /* how much of the candy is under it now */
+    const half = v > 0 && v < 1 ? .5 * w * Math.sqrt(1 - (2 * v - 1) ** 2) * .97 : 0, rest = .5 * w * Math.sqrt(1 - (2 * REST - 1) ** 2) * .97;
+    const s = scale, ex = (r.left + w / 2) * s, py = (innerHeight - pool) * s;
+    gl.uniform4f(uMG, ex, py, rest * s, lift);
     gl.uniform1f(uMGT, (t - mgLand) / 1000);
-   } else gl.uniform4f(uMG, 0, 0, 0, 0);
-  } else gl.uniform4f(uMG, 0, 0, 0, 0);
+    if (mgOn) {
+     gl.uniform4f(uMGR, r.left * s, (innerHeight - top - h) * s, w * s, h * s);
+     gl.uniform4f(uMGW, ex, py, half * s, rest * s);
+     const going = ph < .58;                                       /* film slides down the foil while it is out */
+     gl.uniform4f(uMGC, going ? REST - .17 * sm(.04, .5, ph) : REST, going ? 1 - .45 * sm(.08, .5, ph) : 1, ph < .4 ? 1 : 0, 0);
+    } else gl.uniform4f(uMGR, 0, 0, 0, 0);
+   } else { gl.uniform4f(uMG, 0, 0, 0, 0); gl.uniform4f(uMGR, 0, 0, 0, 0); }
+  } else { gl.uniform4f(uMG, 0, 0, 0, 0); gl.uniform4f(uMGR, 0, 0, 0, 0); }
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   if (reduce) vis = false;                      /* reduced motion: one still frame */
  }
