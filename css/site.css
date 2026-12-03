@@ -449,3 +449,39 @@ nav.top,.nav{view-transition-name:nav}
 .pre-choco .hero h1 img,.has-choco .hero h1 img{opacity:0!important}
 .has-choco .hero h1 img{width:clamp(200px,41vw,615px)}
 @media(max-width:760px){.has-choco .hero h1 img{width:min(68vw,320px)}}
+
+/* ===== v40: logo-only first screen that melts on scroll; candies rising from the chocolate ===== */
+.has-choco .hero{display:block;min-height:0;height:165svh;padding:0;text-align:center}
+.has-choco .hero .stage{position:sticky;top:0;height:100svh;display:grid;place-items:center;align-content:center}
+.has-choco .hero .tag,.has-choco .hero .sub{display:none}
+.scrollhint{display:none}
+.has-choco .scrollhint{display:block;position:absolute;left:50%;bottom:4.5svh;width:1px;height:44px;background:linear-gradient(rgba(240,205,170,0),rgba(240,205,170,.55));transform-origin:top;animation:hint 2.4s cubic-bezier(.6,0,.4,1) infinite}
+@keyframes hint{0%{transform:scaleY(0);opacity:0}30%{opacity:1}100%{transform:scaleY(1) translateY(14px);opacity:0}}
+.lines-sec .intro{text-align:center;margin:0 auto 34px;max-width:560px}
+.lines-sec .intro .tag{margin:0;font-size:clamp(18px,1.8vw,24px);font-weight:300;color:rgba(240,214,184,.8)}
+.lines-sec .intro .sub{margin:10px auto 0;font-size:15px;font-weight:300;color:rgba(226,194,160,.58)}
+/* collections sit straight in the chocolate: no card fill, the candies are pressed up from below */
+.has-choco .lines-sec .line{background:none;border-color:rgba(240,196,138,.10);box-shadow:none}
+.has-choco .lines-sec .line.on{box-shadow:none;border-color:rgba(240,196,138,.22)}
+.has-choco .lines-sec .line .txt{text-shadow:0 1px 10px rgba(30,12,4,.85)}
+.has-choco .lines-sec .lp{animation:lpj 3.2s ease-in-out infinite;opacity:1}
+.has-choco .lines-sec .lp.sunk{opacity:0}
+.has-choco .lines-sec .lp.emerge{animation:breakOut .9s cubic-bezier(.2,.8,.2,1) var(--rd,0s) both,lpj 3.2s ease-in-out calc(var(--rd,0s) + .9s) infinite}
+@keyframes breakOut{0%{opacity:0;clip-path:circle(0% at 50% 50%);translate:0 7px;scale:.94;filter:brightness(.55) sepia(.6)}60%{opacity:1;filter:brightness(.85) sepia(.2)}100%{opacity:1;clip-path:circle(75% at 50% 50%);translate:0 0;scale:1;filter:none}}
+.has-choco .home-in .lines-sec .lp{opacity:1;animation:lpj 3.2s ease-in-out infinite}
+.has-choco .home-in .lines-sec .lp.sunk{opacity:0}
+.has-choco .home-in .lines-sec .lp.emerge{animation:breakOut .9s cubic-bezier(.2,.8,.2,1) var(--rd,0s) both,lpj 3.2s ease-in-out calc(var(--rd,0s) + .9s) infinite}
+@media(prefers-reduced-motion:reduce){.has-choco .hero{height:100svh}.has-choco .lines-sec .lp.sunk{opacity:1}}
+
+/* ===== type v40: Unbounded (wide, geometric — the free cousin of Neue Machina) for display, Onest for reading ===== */
+:root{--serif:"Unbounded","Neue Machina",system-ui,sans-serif;--disp:"Unbounded","Neue Machina",system-ui,sans-serif}
+body{font-family:"Onest","Inter Tight",system-ui,-apple-system,sans-serif}
+.big,h2,h3,.btn,.kicker,.lang button,nav.top a,.vtabs button,.seg button,.pack b,.total b,.car-a{font-family:var(--disp)}
+.big{font-weight:500;letter-spacing:-.02em;font-size:clamp(28px,4.2vw,56px);line-height:1.08}
+.btn{font-weight:400;letter-spacing:.01em;font-size:15px}
+.kicker{font-weight:400;letter-spacing:.12em;font-size:12px}
+nav.top a{font-weight:400;letter-spacing:.06em;font-size:12.5px}
+.candy h2,.he-name{letter-spacing:-.02em}
+.candy .name{font:400 clamp(32px,4.2vw,58px)/1.05 var(--disp);letter-spacing:-.02em}
+.lines-sec .line h3{font-weight:400;letter-spacing:.01em}
+.has-choco .lines-sec .line .txt{background:linear-gradient(transparent,rgba(26,10,4,.55) 30%);border-radius:0 0 inherit inherit}

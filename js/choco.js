@@ -12,12 +12,40 @@ in vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`;
  const FS = `#version 300 es
 precision highp float;
 uniform vec2 R; uniform float T; uniform vec3 M; uniform vec2 S;
-uniform sampler2D LG; uniform vec4 LR; uniform float LP;
-float lg(vec2 fc){ vec2 u = (fc - LR.xy) / LR.zw; if (LP <= 0. || u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) return 0.; return texture(LG, vec2(u.x, 1. - u.y)).r; }
-out vec4 o;
-float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+uniform sampler2D LG; uniform vec4 LR; uniform float LP; uniform float MF;
+uniform vec4 CB[8]; uniform vec4 CP[8]; uniform int CN;
+/* integer hash: stays exact however long the page is open (float hashes drift into visible blocks over time) */
+float h21(vec2 p){ p = mod(p, 1024.); p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }   /* cell ids wrapped: stays exact however long the page is open */
 float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.);
  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
+/* the DONA wordmark under the chocolate; MF melts it: columns sag downward like drips and the relief sinks */
+float lg(vec2 fc){
+ if (LP <= 0.) return 0.;
+ vec2 u = (fc - LR.xy) / LR.zw;
+ float sag = MF*MF*(.25 + .95*n(vec2(u.x*7.3, 2.1)) + .5*n(vec2(u.x*23., 5.7)))*1.1;
+ u.y += sag; u.x += MF*.012*sin(u.y*18. + T*1.3);
+ if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) return 0.;
+ float win = smoothstep(0.,.07,u.x)*smoothstep(1.,.93,u.x)*smoothstep(0.,.14,u.y)*smoothstep(1.,.86,u.y);   /* fades to nothing before the edge of its box: no visible frame */
+ return texture(LG, vec2(u.x, 1. - u.y)).r * win * (1. - MF) * LP;
+}
+/* candies pressing up out of the chocolate (home collections): round domes and soft pillows, with a meniscus around them */
+float candy(vec2 fc){
+ float hmax = 0.;
+ for (int i = 0; i < 8; i++) {
+  if (i >= CN) break;
+  vec4 b = CB[i], c = CP[i];
+  vec2 q = (fc - b.xy) / b.zw;
+  if (abs(q.x) > 1.8 || abs(q.y) > 1.8 || c.y <= 0.) continue;
+  float hh;
+  if (c.x < .5) { float d = length(q); hh = d < 1. ? sqrt(1. - d*d) : .32*exp(-(d - 1.)*7.); }
+  else { float r = c.z; vec2 q2 = abs(q) - (1. - r); float sd = length(max(q2, 0.)) + min(max(q2.x, q2.y), 0.) - r;
+         hh = sd < 0. ? pow(clamp(-sd/.45, 0., 1.), .5)*.9 + .1 : .32*exp(-sd*7.); }
+  hmax = max(hmax, hh * c.y);
+ }
+ return hmax;
+}
+float obj(vec2 fc){ return max(lg(fc), CN > 0 ? candy(fc) : 0.); }
+out vec4 o;
 float fbm(vec2 p){ float v=0., a=.5; mat2 r=mat2(.8,.6,-.6,.8); for(int k=0;k<${PHONE ? 3 : 4};k++){ v+=a*n(p); p=r*p*2.03+3.1; a*=.5; } return v; }
 void main(){
  vec2 uv = gl_FragCoord.xy / R.y;
@@ -30,30 +58,30 @@ void main(){
  vec2 r = vec2(fbm(p + 3.6*q + vec2(1.7, 9.2) + t*1.3), fbm(p + 3.6*q + vec2(8.3, 2.8) - t*1.1));
  vec2 pw = p + 3.2*r; float e = 1.6/R.y;
  { vec2 fc0 = gl_FragCoord.xy; float px0 = max(1., R.y/700.)*3.;
-   float m0 = lg(fc0), gx = lg(fc0+vec2(px0,0.)) - lg(fc0-vec2(px0,0.)), gy = lg(fc0+vec2(0.,px0)) - lg(fc0-vec2(0.,px0));
-   float k0 = min(LP,1.);
+   float m0 = obj(fc0), gx = obj(fc0+vec2(px0,0.)) - obj(fc0-vec2(px0,0.)), gy = obj(fc0+vec2(0.,px0)) - obj(fc0-vec2(0.,px0));
+   float k0 = 1.;
    pw -= vec2(gx, gy) * (.75 + .35*sin(T*.9)) * k0;                  /* flow bends around the shape */
    pw += vec2(-gy, gx) * .6 * k0 * (.6 + .4*sin(T*.7 + fc0.x*.004));   /* and swirls along its edges */
-   pw += vec2(T*.05, -T*.02) * m0 * k0; }                              /* the sheet slides over the letters */
+   pw += vec2(sin(T*.31), cos(T*.23)) * .35 * m0; }                       /* the sheet slides back and forth over the shapes (bounded, never drifts away) */
  float h = fbm(pw), hx = fbm(pw + vec2(e,0.)), hy = fbm(pw + vec2(0.,e));
  /* folds of melted chocolate: soft ridges where the flow piles up */
  /* DONA rises out of the chocolate: a rounded relief from the logo, the flow calms on top of it */
  vec2 fc = gl_FragCoord.xy; float px = max(1.5, R.y/520.);
- float m = lg(fc), mx = m + .5*(lg(fc + vec2(px,0.)) - lg(fc - vec2(px,0.))), my = m + .5*(lg(fc + vec2(0.,px)) - lg(fc - vec2(0.,px)));   /* central differences: smooth, no stair-steps */
+ float m = obj(fc), mx = m + .5*(obj(fc + vec2(px,0.)) - obj(fc - vec2(px,0.))), my = m + .5*(obj(fc + vec2(0.,px)) - obj(fc - vec2(0.,px)));   /* central differences: smooth, no stair-steps */
  /* thick, inflated chocolate letters standing out of the pool, coated by the same glossy flow */
- float A = LP * 5.5 * e;
- float calm = 1. - smoothstep(.3, .85, m) * .72 * min(LP, 1.);
+ float A = 5.5 * e;
+ float calm = 1. - smoothstep(.3, .85, m) * .72;
  vec3 N = normalize(vec3((h - hx)*calm + (m - mx)*A, (h - hy)*calm + (m - my)*A, e*1.1));
  vec3 L = normalize(vec3(-.45, .55, .7)), V = vec3(0,0,1), Hv = normalize(L+V);
  float dif = clamp(dot(N,L), 0., 1.);
- float msh = lg(fc + vec2(.45,-.55)*px*9.), sh = clamp((msh - m)*2.6, 0., 1.)*min(LP,1.);   /* letters cast a soft shadow on the pool */
- float spec = pow(clamp(dot(N,Hv),0.,1.), 60.) + .25*pow(clamp(dot(N,Hv),0.,1.), 140.) + smoothstep(.3,.9,m)*min(LP,1.)*.6*pow(clamp(dot(N,Hv),0.,1.), 30.);
+ float msh = obj(fc + vec2(.45,-.55)*px*9.), sh = clamp((msh - m)*2.6, 0., 1.);   /* letters cast a soft shadow on the pool */
+ float spec = pow(clamp(dot(N,Hv),0.,1.), 60.) + .25*pow(clamp(dot(N,Hv),0.,1.), 140.) + smoothstep(.3,.9,m)*.6*pow(clamp(dot(N,Hv),0.,1.), 30.);
  float sheen = pow(clamp(dot(N,Hv),0.,1.), 8.);
  float fres = pow(1. - clamp(N.z,0.,1.), 3.);
  vec3 dark = vec3(.16,.07,.032), milk = vec3(.52,.28,.14), cocoa = vec3(.32,.15,.07);
  vec3 col = mix(dark, cocoa, smoothstep(.25,.75,h));
  col = mix(col, milk, smoothstep(.62,.95,h)*.55 + q.x*.12);
- col = mix(col, col*1.18 + vec3(.04,.015,0.), smoothstep(.3,.9,m)*min(LP,1.));
+ col = mix(col, col*1.18 + vec3(.04,.015,0.), smoothstep(.3,.9,m));
  col *= 1. - .5*sh;
  col *= .62 + .6*dif;
  col += vec3(1., .86, .72)*spec*.5 + vec3(.6,.34,.18)*sheen*.16 + vec3(.4,.22,.12)*fres*.12;
@@ -69,7 +97,9 @@ void main(){
  gl.useProgram(pr);
  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
  const la = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
- const uLR = gl.getUniformLocation(pr, 'LR'), uLP = gl.getUniformLocation(pr, 'LP');
+ const uLR = gl.getUniformLocation(pr, 'LR'), uLP = gl.getUniformLocation(pr, 'LP'), uMF = gl.getUniformLocation(pr, 'MF');
+ const uCB = gl.getUniformLocation(pr, 'CB'), uCP = gl.getUniformLocation(pr, 'CP'), uCN = gl.getUniformLocation(pr, 'CN');
+ const cbA = new Float32Array(32), cpA = new Float32Array(32);
  const uR = gl.getUniformLocation(pr, 'R'), uT = gl.getUniformLocation(pr, 'T'), uM = gl.getUniformLocation(pr, 'M'), uS = gl.getUniformLocation(pr, 'S');
  const small = innerWidth < 760 || (navigator.hardwareConcurrency || 4) <= 4;
  const DPR = devicePixelRatio || 1;
@@ -104,6 +134,21 @@ void main(){
    logoEl = hl; logoEl._px = 220 / 1800; logoEl._py = 220 / 296; lp0 = performance.now(); document.documentElement.classList.add('emboss');
   };
  } size(); addEventListener('resize', size);
+ /* candies rising out of the chocolate: each one first lifts the chocolate as a bulge, then breaks through it (the photo is revealed),
+    and settles half-sunk with a little meniscus around it */
+ let emerging = [];
+ const SHAPE = src => /lh-sq|lsp-sq/.test(src) ? [1, .32] : /lh-br|lsp-br/.test(src) ? [1, .45] : [0, 0];
+ window.DONA_CHOCO = {
+  emerge(imgs) {
+   const now = performance.now();
+   emerging = [...imgs].slice(0, 8).map((el, i) => {
+    el.classList.remove('emerge'); el.classList.add('sunk'); void el.offsetWidth;
+    const at = now + 150 + i * 140; el.style.setProperty('--rd', ((at - now + 950) / 1000) + 's'); el.classList.add('emerge');
+    return { el, at, shape: SHAPE(el.getAttribute('src') || '') };
+   });
+  }
+ };
+ const prog = k => { if (k <= 0) return 0; if (k < 1.05) return 1 - Math.pow(1 - k / 1.05, 3); const u = Math.min(1, (k - 1.05) / .9); return 1 - .55 * u * u * (3 - 2 * u); };
  /* pointer: position eases toward the cursor, strength rises while moving and fades when still */
  let mx = innerWidth / 2, my = innerHeight / 2, tx = mx, ty = my, ms = 0, mt = 0;
  addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; mt = Math.min(1, mt + .25); }, { passive: true });
@@ -125,6 +170,18 @@ void main(){
    gl.uniform4f(uLR, (r.left - pw) * scale, (innerHeight - r.bottom - ph) * scale, (r.width + 2 * pw) * scale, (r.height + 2 * ph) * scale);
    gl.uniform1f(uLP, Math.max(0, e) * (1 + .06 * Math.sin((t - lp0) / 700)));
   } else gl.uniform1f(uLP, 0);
+  /* scrolling melts the logo */
+  gl.uniform1f(uMF, logoEl ? Math.min(1, Math.max(0, scrollY / (innerHeight * .65))) : 0);
+  let cn = 0;
+  for (const c of emerging) {
+   if (cn >= 8) break;
+   const r = c.el.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50 || !r.width) continue;
+   const ins = .07, k = (t - c.at) / 1000, pv = reduce ? .45 : prog(k);
+   const w = r.width * (1 - 2 * ins), h = r.height * (1 - 2 * ins), cx = r.left + r.width * (.5 + .015), cy = r.top + r.height * (.5 + .02);
+   cbA.set([cx * scale, (innerHeight - cy) * scale, w / 2 * scale, h / 2 * scale], cn * 4);
+   cpA.set([c.shape[0], pv, c.shape[1], 0], cn * 4); cn++;
+  }
+  gl.uniform4fv(uCB, cbA); gl.uniform4fv(uCP, cpA); gl.uniform1i(uCN, cn);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   if (reduce) vis = false;                      /* reduced motion: one still frame */
  }
