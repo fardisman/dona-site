@@ -281,7 +281,7 @@ void main(){
    srcs.forEach((src, k) => faMap.set(src, k)); faOn = true;
   }).catch(() => {});
  };
- const FU = [383 / 760, 263 / 570, 342 / 760, 250 / 570];   /* the dome inside each foil still */
+ const FU = [.51, .51, .462, .462], rise = new Map();   /* the sphere inside each top-view foil render; when each one started rising */
  /* page title (HIGH-END / LIGHT SIDE) drawn into the chocolate from the real text: letters + a softened copy for the relief */
  const uTR = gl.getUniformLocation(pr, 'TR'), uTA = gl.getUniformLocation(pr, 'TA'), uTB = gl.getUniformLocation(pr, 'TB');
  gl.uniform1i(gl.getUniformLocation(pr, 'TX'), 3);
@@ -452,6 +452,7 @@ void main(){
   }
   const stages = document.getElementsByClassName('vstage');   /* HIGH-END candies are rendered after this script runs */
   if (stages.length && !document.documentElement.classList.contains('he-melt')) document.documentElement.classList.add('he-melt');
+  if (stages.length && !faAsk) faLoad([...document.querySelectorAll('.vstage .spin img')]);
   for (const st of stages) {
    if (cn >= MAXC) break;
    const img = st.querySelector('.cut3d:not(.hide) img') || st.querySelector('.spin img');
@@ -461,10 +462,15 @@ void main(){
     img.classList.add('gl');
     if (sn >= 3) continue;
     const y = (r.top + r.height / 2) / innerHeight;
-    const en = sm(1.02, .62, y), ml = sm(.3, -.08, y), pres = en * (1 - ml);   /* comes up as you scroll to it, sinks as you scroll on */
-    const k = Math.min(r.width / 760, r.height / 570), il = r.left + (r.width - 760 * k) / 2, it = r.top + (r.height - 570 * k) / 2;
-    const [L, ph] = cyc(t, 5200, faMap.get(img.getAttribute('src')) * .37);
-    slot(img.getAttribute('src'), t, il + FU[0] * 760 * k, it + FU[1] * 570 * k, FU[2] * 760 * k, FU[3] * 570 * k, L, ph, pres, layer, FU);
+    /* like the DONA logo on the home page: rises out of the chocolate with a soft overshoot when it comes into view,
+       chocolate running off the foil, and melts back down into it as you scroll on */
+    const key = img.getAttribute('src'), en = sm(1.05, .7, y), ml = sm(.32, -.05, y);
+    if (en > .25 && !rise.has(key)) rise.set(key, t); if (en < .02) rise.delete(key);
+    const u = rise.has(key) ? (t - rise.get(key)) / 1500 : 0, uu = Math.min(1, u);
+    const up = reduce ? 1 : u <= 0 ? 0 : 1 + 2.2 * Math.pow(uu - 1, 3) + 1.2 * Math.pow(uu - 1, 2);
+    const pres = Math.max(0, up) * (1 - ml), L = reduce ? 0 : .3 * Math.sin(Math.PI * uu), ph = u < 1.1 ? Math.min(.57, u * .5) : .9;
+    const NW = img.naturalWidth || 900, NH = img.naturalHeight || 900, k = Math.min(r.width / NW, r.height / NH), il = r.left + (r.width - NW * k) / 2, it = r.top + (r.height - NH * k) / 2;
+    slot(key, t, il + FU[0] * NW * k, it + FU[1] * NH * k, FU[2] * NW * k, FU[3] * NH * k, L, ph, pres, layer, FU);
     continue;
    }
    const y = (r.top + r.height / 2) / innerHeight;

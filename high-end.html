@@ -95,7 +95,7 @@
  </section>
 </main>
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
-<script src="/js/choco.js?v=66"></script>
+<script src="/js/choco.js?v=67"></script>
 <script src="/js/site.js?v=47"></script>
 <script>
 (function(){
@@ -113,7 +113,7 @@ $('#candies').innerHTML=HE.map((c,i)=>`<article class="candy" id="${c.k}" style=
   </div>
  </div>
  <div class="views rv">
-  <div class="vstage"><div class="spin"><img src="/media/photo-${c.k}.webp?v=1" alt="${c.name}" decoding="async"></div><div class="cut3d hide" data-k="${c.k}"><img src="/media/cut-${c.k}.webp?v=30" alt="${c.name} — разрез" decoding="async"></div></div>
+  <div class="vstage"><div class="spin"><img src="/media/topx-${c.k}.webp?v=1" alt="${c.name}" decoding="async"></div><div class="cut3d hide" data-k="${c.k}"><img src="/media/cut-${c.k}.webp?v=30" alt="${c.name} — разрез" decoding="async"></div></div>
   <div class="vtabs" role="group" aria-label="${c.name}"><button type="button" data-v="foil" aria-pressed="true" data-en="In foil" data-uz="Folgada">В фольге</button><button type="button" data-v="cut" aria-pressed="false" data-en="Cut" data-uz="Kesim">В разрезе</button></div>
  </div>
 </article>`).join('');
