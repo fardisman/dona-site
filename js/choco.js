@@ -22,6 +22,7 @@ uniform sampler2D TX; uniform vec4 TR; uniform vec4 TA; uniform vec4 TB;
 uniform vec4 SR[3]; uniform vec4 SW[3]; uniform vec4 SX[3]; uniform vec4 SU[3]; uniform int SN;
 /* integer hash: stays exact however long the page is open (float hashes drift into visible blocks over time) */
 float h21(vec2 p){ p = mod(p, 1024.); p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }   /* cell ids wrapped: stays exact however long the page is open */
+float sq(float x){ return x*x; }   /* pow() of a negative number is undefined (black in Safari) */
 float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.);
  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
 /* the DONA wordmark under the chocolate; MF melts it: columns sag downward like drips and the relief sinks */
@@ -84,9 +85,9 @@ vec3 drop(vec3 cc, vec2 f, int i){
  float sdd = length((dv - vec2(1., -1.)*hs*.14*lift)/(hs*(1. + .2*lift)));
  cc *= 1. - .3*X.w*smoothstep(0., .3, lift)*smoothstep(1.05 + .2*lift, .7, sdd);
  float on = kk*smoothstep(.0, .08, W.x);
- float rim = exp(-pow((dd - vr - .025)/.022, 2.));
+ float rim = exp(-sq((dd - vr - .025)/.022));
  cc += vec3(1., .86, .7)*.38*rim*on*(.3 + .7*max(0., dot(nd, vec2(-.6, .8))));
- cc *= 1. - .18*on*exp(-pow((dd - vr - .05)/.03, 2.))*max(0., dot(nd, vec2(.6, -.8)));
+ cc *= 1. - .18*on*exp(-sq((dd - vr - .05)/.03))*max(0., dot(nd, vec2(.6, -.8)));
  vec2 e = dv/hs, uv = vec2(U.x + e.x*U.z, U.y - e.y*U.w);
  if (uv.x <= 0. || uv.y <= 0. || uv.x >= 1. || uv.y >= 1.) return cc;
  vec2 gdx = vec2(U.z/hs.x, 0.), gdy = vec2(0., -U.w/hs.y);   /* exact gradients: no mip jumps at the sprite's edge */
@@ -99,7 +100,7 @@ vec3 drop(vec3 cc, vec2 f, int i){
  float fe = W.y - .09*(1. - W.z)*streak;
  float film = (1. - kk)*W.z*smoothstep(fe - .01, fe + .06, dd);
  float lu = dot(c, vec3(.3, .55, .15));
- vec3 fc2 = mix(vec3(.1, .045, .022), vec3(.44, .23, .11), smoothstep(.12, .85, lu)) + vec3(1., .86, .7)*.75*pow(lu, 5.);
+ vec3 fc2 = mix(vec3(.1, .045, .022), vec3(.44, .23, .11), smoothstep(.12, .85, lu)) + vec3(1., .86, .7)*.75*pow(max(lu, 0.), 5.);
  c = mix(c, fc2, film*.9);
  return mix(cc, c, sp.a*smoothstep(vr + aa, vr - aa, dd));
 }
@@ -167,7 +168,7 @@ void main(){
  /* keep text readable: deeper toward the edges and behind the page centre column */
  vec2 c = gl_FragCoord.xy/R - .5; col *= 1. - dot(c,c)*.45;
  col *= 1.02 - .14*exp(-c.x*c.x*14.);
- o = vec4(pow(col, vec3(.95)), 1.);
+ o = vec4(pow(max(col, 0.), vec3(.95)), 1.);
  for (int i = 0; i < 3; i++) { if (i >= SN) break; o.rgb = drop(o.rgb, gl_FragCoord.xy, i); }
  if (TR.z > 0.) {
   vec2 f = gl_FragCoord.xy, u = (f - TR.xy)/TR.zw;
@@ -192,18 +193,18 @@ void main(){
    if (TA.x < 1.5) {                                                       /* sinks: the chocolate closes over the strokes from their edges inward */
     float th = TA.z;
     vis = v.r*(th <= .001 ? 1. : smoothstep(th - .035, th + .035, v.g));
-    fr = th > .001 ? exp(-pow((v.g - th)/.03, 2.))*smoothstep(.05, .25, v.g) : 0.;
+    fr = th > .001 ? exp(-sq((v.g - th)/.03))*smoothstep(.05, .25, v.g) : 0.;
     tc *= 1. - .4*th;
    } else {                                                                /* flooded: chocolate runs over the letters, thin parts first */
     float fld = .45*(1. - v.g) + .4*n(u*vec2(7., 2.6) + vec2(T*.06, 0.)) + .15*u.y;
     float w = TA.w*1.25 - .12 - fld;
     vis = v.r*(1. - smoothstep(-.04, .04, w));
-    fr = exp(-pow(w/.035, 2.))*smoothstep(.05, .25, v.g)*step(.001, TA.w);
+    fr = exp(-sq(w/.035))*smoothstep(.05, .25, v.g)*step(.001, TA.w);
    }
    o.rgb += vec3(1., .86, .7)*.32*fr*TB.y;                                 /* glossy edge of the chocolate */
    if (TA.x < 1.5) o.rgb = mix(o.rgb, tc, vis*TB.y);
    else {                                                                  /* liquid glass: clear body, bright fresnel rim, sharp highlights */
-    float fz = pow(1. - Nt.z, 1.6);
+    float fz = pow(max(0., 1. - Nt.z), 1.6);
     vec3 gcol = o.rgb*1.3 + vec3(.07, .065, .06);
     gcol += vec3(1., .97, .93)*(1.1*fz + 1.2*spt) + vec3(.92, .96, 1.)*.38*smoothstep(.3, .05, v.g)*v.r;
     gcol += vec3(1.)*.5*pow(max(0., dot(Nt.xy, vec2(-.6, .8))), 3.)*fz;    /* bright lit rim on the upper left */
