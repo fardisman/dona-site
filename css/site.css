@@ -505,4 +505,5 @@ nav.top a{font-weight:400;letter-spacing:.06em;font-size:12.5px}
 .has-choco .magnet img{animation:none}
 .has-choco .magnet img.mg-gl{opacity:0}
 .has-choco .magnet.gl i{display:none}
+.has-choco.he-melt .vstage .spin img.gl{opacity:0!important}
 .has-choco .magnet i{opacity:.45}
