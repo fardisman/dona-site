@@ -112,7 +112,7 @@ float ttl(vec2 fc){
  if (TR.z <= 0.) return 0.;
  vec2 v = tsm(fc); float h;
  float on = smoothstep(.25, 0., TA.y);
- if (TA.x < 1.5) h = on*.4*v.g*(1. - clamp((TA.z - .7)/.4, 0., 1.));
+ if (TA.x < 1.5 && TA.w <= 0.) h = on*.4*v.g*(1. - clamp((TA.z - .7)/.4, 0., 1.));
  else h = on*(.32 + .3*TA.w)*v.g*(1. - smoothstep(.75, 1., TA.w));
  vec2 q = (fc - TR.xy - TR.zw*.5)/vec2(TR.z*.4, TR.w*.55); float d = length(q), tau = TB.x, ring = tau*1.5 + .55;
  h += .38*exp(-tau*1.1)*sin((d - ring)*9.)*exp(-(d - ring)*(d - ring)*2.)*step(0., tau)*smoothstep(3.2, 2.2, d);
@@ -205,7 +205,7 @@ void main(){
    }
    float vis, fr;
    o.rgb *= 1. - .28*TB.y*v.g*(1. - v.r)*smoothstep(.3, 0., TA.y)*(1. - smoothstep(.6, 1., max(TA.z, TA.w)));           /* the letters sit in the chocolate */
-   if (TA.x < 1.5) {                                                       /* sinks: the chocolate closes over the strokes from their edges inward */
+   if (TA.x < 1.5 && TA.w <= 0.) {                                         /* sinks: the chocolate closes over the strokes from their edges inward */
     float th = dis;
     vis = v.r*(th <= .001 ? 1. : smoothstep(th - .035, th + .035, v.g));
     fr = th > .001 ? exp(-sq((v.g - th)/.03))*smoothstep(.05, .25, v.g) : 0.;
@@ -491,10 +491,8 @@ void main(){
    const fl = reduce ? 1 : Math.min(1, k / 1.05); lift = 1 - fl * fl;   /* falls onto the chocolate, lands with rings */
    if (fl >= 1 && tLand < 0) tLand = t;
    sc = 1 + .45 * lift;
-   if (tMode === 1) {                                     /* sinks as you scroll */
-    const dip = tLand > 0 ? .13 * Math.sin(Math.min(1, (t - tLand) / 520) * Math.PI) : 0;
-    sink = Math.min(1.1, Math.max(0, scrollY / (innerHeight * .75)) + dip);
-    sc *= 1 - .07 * Math.min(1, sink);
+   if (tMode === 1) {                                     /* sinks into the chocolate as you scroll, like LIGHT SIDE */
+    flood = Math.min(1, Math.max(0, scrollY / (innerHeight * .55)));
    } else {                                               /* glass: scrolling floods it with chocolate */
     flood = Math.min(1, Math.max(0, scrollY / (innerHeight * .55)));
    }
