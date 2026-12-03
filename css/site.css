@@ -448,3 +448,4 @@ nav.top,.nav{view-transition-name:nav}
 /* the white wordmark never flashes: the chocolate letters take its place */
 .pre-choco .hero h1 img,.has-choco .hero h1 img{opacity:0!important}
 .has-choco .hero h1 img{width:clamp(200px,41vw,615px)}
+@media(max-width:760px){.has-choco .hero h1 img{width:min(68vw,320px)}}

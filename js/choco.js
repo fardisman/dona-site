@@ -8,6 +8,7 @@
  cv.id = 'choco'; cv.setAttribute('aria-hidden', 'true');
  const VS = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`;
+ const PHONE = innerWidth < 760;   /* phones: one octave less in the flow, so they can afford full resolution */
  const FS = `#version 300 es
 precision highp float;
 uniform vec2 R; uniform float T; uniform vec3 M; uniform vec2 S;
@@ -17,7 +18,7 @@ out vec4 o;
 float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
 float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.);
  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
-float fbm(vec2 p){ float v=0., a=.5; mat2 r=mat2(.8,.6,-.6,.8); for(int k=0;k<4;k++){ v+=a*n(p); p=r*p*2.03+3.1; a*=.5; } return v; }
+float fbm(vec2 p){ float v=0., a=.5; mat2 r=mat2(.8,.6,-.6,.8); for(int k=0;k<${PHONE ? 3 : 4};k++){ v+=a*n(p); p=r*p*2.03+3.1; a*=.5; } return v; }
 void main(){
  vec2 uv = gl_FragCoord.xy / R.y;
  vec2 p = uv*.8 + vec2(0., S.y*.00035);            /* the surface drifts gently as the page scrolls */
@@ -72,7 +73,8 @@ void main(){
  const uR = gl.getUniformLocation(pr, 'R'), uT = gl.getUniformLocation(pr, 'T'), uM = gl.getUniformLocation(pr, 'M'), uS = gl.getUniformLocation(pr, 'S');
  const small = innerWidth < 760 || (navigator.hardwareConcurrency || 4) <= 4;
  const DPR = devicePixelRatio || 1;
- let scale = small ? Math.min(1.25, DPR) : Math.min(1.6, DPR), W, H;   /* render at (close to) device resolution so nothing looks pixelated */
+ let scale = PHONE ? Math.min(2, DPR) : small ? Math.min(1.4, DPR) : Math.min(1.6, DPR), W, H;
+ const FLOOR = PHONE ? 1.1 : .8;   /* render at (close to) device resolution so nothing looks pixelated */
  const size = () => { W = cv.width = Math.max(2, Math.round(innerWidth * scale)); H = cv.height = Math.max(2, Math.round(innerHeight * scale)); gl.viewport(0, 0, W, H); gl.uniform2f(uR, W, H); };
  document.body.prepend(cv); document.documentElement.classList.add('has-choco');
  /* home page: the DONA wordmark is pressed up out of the chocolate as a rounded relief */
@@ -111,7 +113,8 @@ void main(){
   requestAnimationFrame(frame);
   if (!vis || t - last < 30) return;           /* ~30 fps is smooth for slow liquid */
   const dt = t - last; last = t;
-  if (dt > 60 && ++slow > 20 && scale > .7) { scale -= .1; size(); slow = 0; }   /* weak device: drop resolution */
+  /* weak device: step resolution down only after a sustained run of slow frames (single hiccups are forgiven) */
+  if (t - t0 > 2500) { if (dt > 58) slow++; else slow = Math.max(0, slow - 2); if (slow > 25 && scale > FLOOR) { scale = Math.max(FLOOR, scale - .15); size(); slow = 0; } }
   mx += (tx - mx) * .12; my += (ty - my) * .12; mt *= .94; ms += (mt - ms) * .15;
   gl.uniform1f(uT, reduce ? 20 : (t - t0) / 1000);
   gl.uniform3f(uM, mx * scale, (innerHeight - my) * scale, ms);
