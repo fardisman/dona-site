@@ -438,3 +438,6 @@ nav.top,.nav{view-transition-name:nav}
 .car-dot[aria-current=true]{width:26px;background:var(--gold)}
 @media(max-width:760px){.lines-sec .lines.car{max-width:100%}.lines-sec .lines.car .line{width:min(240px,64vw)}}
 .lsmv{display:block;width:100%;aspect-ratio:4/3;height:auto;background:transparent;--poster-color:transparent}
+/* the white wordmark gives way to the chocolate relief, then returns as a faint glint for legibility */
+.emboss .hero h1 img{animation:embossIn 3.2s ease both}
+@keyframes embossIn{0%,55%{opacity:0}100%{opacity:.18}}

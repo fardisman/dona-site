@@ -9,7 +9,7 @@
 <link rel="icon" href="/assets/logo-oval.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter+Tight:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=27">
+<link rel="stylesheet" href="/css/site.css?v=30">
 </head>
 <body data-page="cart">
 <main>
@@ -44,7 +44,7 @@
  </section>
 </main>
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
-<script src="/js/choco.js?v=25"></script>
+<script src="/js/choco.js?v=30"></script>
 <script src="/js/site.js?v=26"></script>
 <script>
 (function(){
@@ -67,7 +67,7 @@ function init3d(){document.querySelectorAll('[data-3d]').forEach(sc=>{const cb=s
  sc.addEventListener('pointermove',e=>{if(!drag)return;rz+=(e.clientX-px)*.6;rx=Math.max(18,Math.min(80,rx-(e.clientY-py)*.4));px=e.clientX;py=e.clientY;set()});
  const up=()=>{drag=0};sc.addEventListener('pointerup',up);sc.addEventListener('pointercancel',up);
  if(!D.reduce){const loop=()=>{if(!drag&&document.contains(sc)){t+=.012;rz+=Math.sin(t)*.12;set()}if(document.contains(sc))requestAnimationFrame(loop)};requestAnimationFrame(loop)}})}
-function tbox(it){return `<div class="mvw tb"><div class="g">${it.box.map(k=>k?`<img src="/media/top-${k}.webp?v=26" alt="">`:'<span></span>').join('')}</div></div>`}
+function tbox(it){return `<div class="mvw tb"><div class="g">${it.box.map(k=>k?`<img src="/media/top-${k}.webp?v=30" alt="">`:'<span></span>').join('')}</div></div>`}
 function draw(){
  const a=cart.get();$('#cg').hidden=!a.length;$('#empty').hidden=!!a.length||$('#done').classList.contains('on');
  $('#items').innerHTML=a.map(it=>{
