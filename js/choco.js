@@ -30,15 +30,21 @@ void main(){
  vec2 pw = p + 3.2*r; float e = 1.6/R.y;
  { vec2 fc0 = gl_FragCoord.xy; float px0 = max(1., R.y/700.)*3.;
    float m0 = lg(fc0), gx = lg(fc0+vec2(px0,0.)) - lg(fc0-vec2(px0,0.)), gy = lg(fc0+vec2(0.,px0)) - lg(fc0-vec2(0.,px0));
-   pw -= vec2(gx, gy) * .55 * min(LP,1.); pw += (pw - p) * m0 * .25 * min(LP,1.); }
+   float k0 = min(LP,1.);
+   pw -= vec2(gx, gy) * (.75 + .35*sin(T*.9)) * k0;                  /* flow bends around the shape */
+   pw += vec2(-gy, gx) * 1.1 * k0 * (.6 + .4*sin(T*.7 + fc0.x*.004));   /* and swirls along its edges */
+   pw += vec2(T*.05, -T*.02) * m0 * k0; }                              /* the sheet slides over the letters */
  float h = fbm(pw), hx = fbm(pw + vec2(e,0.)), hy = fbm(pw + vec2(0.,e));
  /* folds of melted chocolate: soft ridges where the flow piles up */
  /* DONA rises out of the chocolate: a rounded relief from the logo, the flow calms on top of it */
  vec2 fc = gl_FragCoord.xy; float px = max(1.5, R.y/450.);
  float m = lg(fc), mx = lg(fc + vec2(px,0.)), my = lg(fc + vec2(0.,px));
- float A = LP * 2.2 * e / (px/R.y) * .02;
+ float A = LP * 2.2 * e / (px/R.y) * .028;
  float calm = 1. - smoothstep(.1, .9, m) * .25 * min(LP, 1.);
- vec3 N = normalize(vec3((h - hx)*calm + (m - mx)*A, (h - hy)*calm + (m - my)*A, e*1.1));
+ float wv = 7., sp = T*1.3;
+ float rp = sin(m*wv - sp)*m*(1.-m)*4., rpx = sin(mx*wv - sp)*mx*(1.-mx)*4., rpy = sin(my*wv - sp)*my*(1.-my)*4.;
+ float Ar = A*.07;
+ vec3 N = normalize(vec3((h - hx)*calm + (m - mx)*A + (rp - rpx)*Ar, (h - hy)*calm + (m - my)*A + (rp - rpy)*Ar, e*1.1));
  vec3 L = normalize(vec3(-.45, .55, .7)), V = vec3(0,0,1), Hv = normalize(L+V);
  float dif = clamp(dot(N,L), 0., 1.);
  float spec = pow(clamp(dot(N,Hv),0.,1.), 60.) + .35*pow(clamp(dot(N,Hv),0.,1.), 220.);
@@ -74,10 +80,10 @@ void main(){
  if (hl) {
   const im = new Image(); im.src = hl.currentSrc || hl.src;
   im.onload = () => {
-   const w = 1600, pad = 150, h = Math.round(w * im.height / im.width), c = document.createElement('canvas'); c.width = w + pad * 2; c.height = h + pad * 2;
+   const w = 1600, pad = 260, h = Math.round(w * im.height / im.width), c = document.createElement('canvas'); c.width = w + pad * 2; c.height = h + pad * 2;
    const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
    const layer = (b, a) => { x.filter = `blur(${b}px)`; x.globalAlpha = a; x.drawImage(im, pad, pad, w, h); };
-   x.globalCompositeOperation = 'lighter'; layer(46, .4); layer(22, .35); layer(9, .3); x.filter = 'none'; x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+   x.globalCompositeOperation = 'lighter'; layer(64, .4); layer(32, .35); layer(14, .3); x.filter = 'none'; x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
    const tx = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tx);
    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -103,7 +109,7 @@ void main(){
    const r = logoEl.getBoundingClientRect(), pw = r.width * logoEl._pad, k = (t - lp0 - 400) / 3200;
    const e = reduce ? 1 : k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);   /* rises with a soft overshoot */
    gl.uniform4f(uLR, (r.left - pw) * scale, (innerHeight - r.bottom - pw) * scale, (r.width + 2 * pw) * scale, (r.height + 2 * pw) * scale);
-   gl.uniform1f(uLP, Math.max(0, e) * (1 + .05 * Math.sin((t - lp0) / 900)));
+   gl.uniform1f(uLP, Math.max(0, e) * (1 + .12 * Math.sin((t - lp0) / 650) + .05 * Math.sin((t - lp0) / 260)));
   } else gl.uniform1f(uLP, 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   if (reduce) vis = false;                      /* reduced motion: one still frame */
