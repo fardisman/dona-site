@@ -155,7 +155,7 @@ void main(){
   vec2 tx = 1./WZ, u = gl_FragCoord.xy*tx, fcs = u*R;
   vec4 c = texture(WV, u), l = texture(WV, u - vec2(tx.x, 0.)), r2 = texture(WV, u + vec2(tx.x, 0.)),
        dn = texture(WV, u - vec2(0., tx.y)), up = texture(WV, u + vec2(0., tx.y));
-  float ob = obj(fcs), src = MP.w > .5 ? 0. : clamp(ob - c.b, -.25, .25);
+  float ob = obj(fcs) - .65*hds(fcs), src = MP.w > .5 ? 0. : clamp(ob - c.b, -.25, .25);
   float nh = (2.*c.r - c.g + .42*(l.r + r2.r + dn.r + up.r - 4.*c.r))*.986 - .004*c.r;
   nh = mix(nh, (l.r + r2.r + dn.r + up.r)*.25, .08);   /* viscosity: thick chocolate keeps only long, soft waves */
   nh += src*.6;                                       /* rising pushes the chocolate up, sinking pulls it in */
@@ -385,7 +385,7 @@ void main(){
     they are placed where the heading is on screen, into a low-resolution mask the shader reads */
  const HS = 4, hmC = document.createElement('canvas'), hmX = hmC.getContext('2d'), hmT = gl.createTexture();
  gl.uniform1i(gl.getUniformLocation(pr, 'HM'), 4); const uHMon = gl.getUniformLocation(pr, 'HMon');
- let heads = [], hmLast = -1, hmDirty = true;
+ let heads = [], hmLast = -1, hmDirty = true, hmMove = -1e9;
  const softCopy = (src, f) => { const a = document.createElement('canvas'); a.width = Math.max(1, Math.round(src.width / f)); a.height = Math.max(1, Math.round(src.height / f));
   const x = a.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, a.width, a.height); return a; };
  const headBuild = () => {
@@ -412,10 +412,13 @@ void main(){
   }).filter(Boolean);
   hmDirty = true;
  };
- const headDraw = () => {
+ /* keep (0..1): how much of the last imprint stays. While the letters move, the old imprint closes up slowly behind them
+    (thick chocolate is slow to level out), so they leave a soft trail; at rest the mask is redrawn clean */
+ const headDraw = (keep = 0) => {
   const W = Math.max(2, Math.round(innerWidth / HS)), H = Math.max(2, Math.round(innerHeight / HS));
-  if (hmC.width !== W || hmC.height !== H) { hmC.width = W; hmC.height = H; }
-  hmX.globalCompositeOperation = 'source-over'; hmX.fillStyle = '#000'; hmX.fillRect(0, 0, W, H); hmX.globalCompositeOperation = 'lighter';
+  if (hmC.width !== W || hmC.height !== H) { hmC.width = W; hmC.height = H; keep = 0; }
+  hmX.globalAlpha = 1; hmX.globalCompositeOperation = 'source-over'; hmX.fillStyle = keep > 0 ? `rgba(0,0,0,${(1 - keep).toFixed(3)})` : '#000'; hmX.fillRect(0, 0, W, H);
+  hmX.globalCompositeOperation = keep > 0 ? 'lighten' : 'lighter';
   let any = false;
   for (const h of heads) { const r = h.el.getBoundingClientRect(); if (r.bottom < -100 || r.top > innerHeight + 100 || !r.width) continue;
    const op = parseFloat(getComputedStyle(h.el).opacity); if (op < .05) continue;
@@ -638,7 +641,13 @@ void main(){
     } else gl.uniform4f(uMX, 0, 0, -1, 0);
    }
   }
-  if (heads.length && (hmDirty || scrollY !== hmLast || (t | 0) % 6 === 0)) { hmLast = scrollY; hmDirty = false; headDraw(); }
+  if (heads.length) {
+   if (scrollY !== hmLast) { hmMove = t; hmLast = scrollY; }
+   const since = t - hmMove;
+   if (since < 700) headDraw(reduce ? 0 : Math.pow(.5, dt / 140));      /* moving, or the trail still closing up */
+   else if (hmDirty || since < 760 || (t | 0) % 6 === 0) headDraw();    /* at rest: clean imprint */
+   hmDirty = false;
+  }
   if (tOn) {
    const r = tEl.getBoundingClientRect(), s = scale, k = (t - tT0) / 1000;
    let sc = 1, lift = 0, sink = 0, flood = 0, fade = Math.min(1, k / .35);
@@ -652,6 +661,7 @@ void main(){
    }
    const fl2 = reduce ? 0 : 1 - lift;                     /* once it lies on the chocolate it rides the flow a little */
    sc *= 1 + .006 * fl2 * Math.sin(k * .8);
+   if (tLand > 0 && !reduce) { const tl = (t - tLand) / 1000; sc *= 1 - .03 * Math.exp(-tl * 2.6) * Math.sin(tl * 7.5); }   /* lands: dips in, bobs up, settles */
    const w = tW * sc, h = tH * sc, cx = r.left + r.width / 2 + fl2 * 3 * Math.sin(k * .37), cy = r.top + r.height / 2 + fl2 * 2 * Math.cos(k * .29);
    if (r.bottom + tPad > -20 && r.top - tPad < innerHeight + 20) {
     gl.uniform4f(uTR, (cx - w / 2) * s, (innerHeight - cy - h / 2) * s, w * s, h * s);
