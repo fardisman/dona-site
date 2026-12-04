@@ -176,8 +176,8 @@ void main(){
   vec4 c = texture(WV, u), l = texture(WV, u - vec2(tx.x, 0.)), r2 = texture(WV, u + vec2(tx.x, 0.)),
        dn = texture(WV, u - vec2(0., tx.y)), up = texture(WV, u + vec2(0., tx.y));
   float ob = obj(fcs) - .65*hds(fcs), src = MP.w > .5 ? 0. : clamp(ob - c.b, -.25, .25);
-  float nh = (2.*c.r - c.g + .42*(l.r + r2.r + dn.r + up.r - 4.*c.r))*.986 - .004*c.r;
-  nh = mix(nh, (l.r + r2.r + dn.r + up.r)*.25, .08);   /* viscosity: thick chocolate keeps only long, soft waves */
+  float nh = (2.*c.r - c.g + .42*(l.r + r2.r + dn.r + up.r - 4.*c.r))*.978 - .005*c.r;
+  nh = mix(nh, (l.r + r2.r + dn.r + up.r)*.25, .15);   /* viscosity: thick chocolate keeps only long, soft, slow waves */
   nh += src*.6;                                       /* rising pushes the chocolate up, sinking pulls it in */
   vec2 a0 = MP.xy, ab = M.xy - a0; float k = clamp(dot(fcs - a0, ab)/max(dot(ab, ab), 1e-3), 0., 1.);
   vec2 dp = fcs - a0 - ab*k; float pr = R.y*.03, pz = MP.z*exp(-dot(dp, dp)/(pr*pr));
@@ -194,14 +194,14 @@ void main(){
    vec2 g0 = vec2(tsm(f0 + vec2(ep0, 0.)).g - tsm(f0 - vec2(ep0, 0.)).g, tsm(f0 + vec2(0., ep0)).g - tsm(f0 - vec2(0., ep0)).g);
    uv += (g0*9. - vec2(.0, .012)*v0.g)*v0.r*TB.y*(1. - smoothstep(.1, .6, TA.w)); }
  }
- vec2 p = uv*.8 + vec2(0., S.y*.00035);            /* the surface drifts gently as the page scrolls */
+ vec2 p = uv*.62 + vec2(0., S.y*.00027);            /* the surface drifts gently as the page scrolls */
  /* pointer smears the chocolate: a soft swirl that fades after the pointer stops */
- vec2 d = p - (M.xy/R.y*.8 + vec2(0., S.y*.00035)); float w = exp(-dot(d,d)*9.)*M.z;
+ vec2 d = p - (M.xy/R.y*.62 + vec2(0., S.y*.00027)); float w = exp(-dot(d,d)*9.)*M.z;
  p += vec2(-d.y, d.x)*w*1.4 + d*w*.3;
- float t = T*.07;
+ float t = T*.045;   /* thick chocolate moves slowly */
  vec2 q = vec2(fbm(p + vec2(0., t)), fbm(p + vec2(5.2, 1.3) - t*.8));
- vec2 r = vec2(fbm(p + 3.6*q + vec2(1.7, 9.2) + t*1.3), fbm(p + 3.6*q + vec2(8.3, 2.8) - t*1.1));
- vec2 pw = p + 3.2*r; float e = 1.6/R.y;
+ vec2 r = vec2(fbm(p + 3.*q + vec2(1.7, 9.2) + t*1.3), fbm(p + 3.*q + vec2(8.3, 2.8) - t*1.1));
+ vec2 pw = p + 2.8*r; float e = 2./R.y;   /* wider slope step: rounded, heavy folds instead of fine ripples */
  float m0;
  { vec2 fc0 = gl_FragCoord.xy; float px0 = max(1., R.y/700.)*3.;
    m0 = obj(fc0); float gx = obj(fc0+vec2(px0,0.)) - obj(fc0-vec2(px0,0.)), gy = obj(fc0+vec2(0.,px0)) - obj(fc0-vec2(0.,px0));
@@ -225,19 +225,19 @@ void main(){
  float A = 5.5 * e;
  float calm = (1. - smoothstep(.3, .85, m) * .72) * (1. - .55*trl);   /* a smoothed, glossy track where something passed */
  float AW = 6.*A*px*WZ.y/R.y;                        /* wave slope in the same units as the relief */
- vec3 N = normalize(vec3((h - hx)*calm + (m - mx)*A - wxx*AW, (h - hy)*calm + (m - my)*A - wyy*AW, e*1.1));
+ vec3 N = normalize(vec3((h - hx)*calm + (m - mx)*A - wxx*AW, (h - hy)*calm + (m - my)*A - wyy*AW, e*.75));   /* deep relief: heavy, rounded folds */
  vec3 L = normalize(vec3(-.45, .55, .7)), V = vec3(0,0,1), Hv = normalize(L+V);
  float dif = clamp(dot(N,L), 0., 1.);
  float msh = obj(fc + vec2(.45,-.55)*px*9.), sh = clamp((msh - m)*2.6, 0., 1.);   /* letters cast a soft shadow on the pool */
- float spec = pow(clamp(dot(N,Hv),0.,1.), 60.) + .25*pow(clamp(dot(N,Hv),0.,1.), 140.) + smoothstep(.3,.9,m)*.6*pow(clamp(dot(N,Hv),0.,1.), 30.);
+ float spec = pow(clamp(dot(N,Hv),0.,1.), 70.) + .3*pow(clamp(dot(N,Hv),0.,1.), 160.) + smoothstep(.3,.9,m)*.6*pow(clamp(dot(N,Hv),0.,1.), 30.);
  float sheen = pow(clamp(dot(N,Hv),0.,1.), 8.);
  float fres = pow(1. - clamp(N.z,0.,1.), 3.);
- vec3 dark = vec3(.16,.07,.032), milk = vec3(.52,.28,.14), cocoa = vec3(.32,.15,.07);
+ vec3 dark = vec3(.14,.06,.028), milk = vec3(.48,.25,.12), cocoa = vec3(.3,.135,.062);   /* deeper, denser brown */
  vec3 col = mix(dark, cocoa, smoothstep(.25,.75,h));
  col = mix(col, milk, smoothstep(.62,.95,h)*.55 + q.x*.12);
  col = mix(col, col*1.18 + vec3(.04,.015,0.), smoothstep(.3,.9,m));
  col *= 1. - .5*sh;
- col *= .62 + .6*dif;
+ col *= .5 + .7*dif;   /* pools sit deeper in shadow */
  col += vec3(1., .86, .72)*spec*.5 + vec3(.6,.34,.18)*sheen*(.16 + .14*trl) + vec3(.4,.22,.12)*fres*.12;
  /* keep text readable: deeper toward the edges and behind the page centre column */
  vec2 c = gl_FragCoord.xy/R - .5; col *= 1. - dot(c,c)*.45;
