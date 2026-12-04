@@ -158,8 +158,11 @@ float ttl(vec2 fc){
  float on = smoothstep(.25, 0., TA.y);
  if (TA.x < 1.5 && TA.w <= 0.) h = on*.4*v.g*(1. - clamp((TA.z - .7)/.4, 0., 1.));
  else h = on*(.32 + .3*TA.w)*v.g*(1. - smoothstep(.75, 1., TA.w));
- vec2 q = (fc - TR.xy - TR.zw*.5)/vec2(TR.z*.4, TR.w*.55); float d = length(q), tau = TB.x, ring = tau*1.5 + .55;
- h += .38*exp(-tau*1.1)*sin((d - ring)*9.)*exp(-(d - ring)*(d - ring)*2.)*step(0., tau)*smoothstep(3.2, 2.2, d);
+ /* landing rings, seen from straight above: they run outward at an even distance from the word's outline
+    (a rounded box around the letters), not as an ellipse, which the eye reads as a circle seen at an angle */
+ vec2 hp = abs(fc - TR.xy - TR.zw*.5); float U = TR.w*.42;
+ float d = (length(vec2(max(hp.x - (TR.z*.4 - TR.w*.12), 0.), hp.y)) - TR.w*.2)/U, tau = TB.x, ring = tau*1.4 + .2;   /* capsule around the word */
+ h += .38*exp(-tau*1.1)*sin((d - ring)*7.)*exp(-(d - ring)*(d - ring)*1.6)*step(0., tau)*smoothstep(3., 2., d)*step(0., d);
  /* the weight of the letters presses the chocolate down around them, and it piles up in a soft rim a little further out */
  float press = on*smoothstep(0., .6, tau)*(1. - smoothstep(.0, .6, TA.w));
  h += press*(-.7*t4.b + .55*max(t4.a - .7*t4.b, 0.));
