@@ -561,3 +561,9 @@ nav.top{view-transition-name:topnav}
  .seg button{padding-left:12px;padding-right:12px}
 }
 @media(max-width:370px){.wrap,.phead,footer{padding-left:20px;padding-right:20px}}
+
+/* headings are part of the chocolate, not text to select: plain arrow cursor over them;
+   the titles drawn by the shader (transparent h1) also can't be selected or highlighted */
+h1,h2,h3,.kicker{cursor:default}
+a h1,a h2,a h3,button h3,.line h3{cursor:inherit}
+.ttlhero h1,.hero h1{-webkit-user-select:none;user-select:none}
