@@ -551,3 +551,13 @@ nav.top{view-transition-name:topnav}
 .mus[aria-pressed=false]::after{content:"";position:absolute;left:10px;top:50%;width:17px;height:1.5px;background:currentColor;transform:translateY(-50%) rotate(-45deg);border-radius:2px;opacity:.8}
 .mus[aria-pressed=true]{background:rgba(240,196,138,.22);border-color:rgba(240,196,138,.7);color:#fff;animation:musOn 2.4s ease-in-out infinite}
 @keyframes musOn{50%{box-shadow:0 0 0 4px rgba(240,196,138,.12)}}
+
+/* phones: text never runs to the screen edge */
+.phead{padding-left:max(5vw,18px);padding-right:max(5vw,18px)}
+@media(max-width:760px){
+ .wrap,.phead,footer{padding-left:24px;padding-right:24px}
+ .sub,p{overflow-wrap:break-word}
+ .seg{flex-wrap:wrap;justify-content:center;max-width:100%}
+ .seg button{padding-left:12px;padding-right:12px}
+}
+@media(max-width:370px){.wrap,.phead,footer{padding-left:20px;padding-right:20px}}
