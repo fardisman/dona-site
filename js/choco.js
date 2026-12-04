@@ -132,10 +132,22 @@ vec3 drop(vec3 cc, vec2 f, int i){
 /* page title drawn into the chocolate: R = letters, G = softened letters (relief and how deep a point is inside a stroke).
    TA: mode (1 HIGH-END: falls onto the chocolate and sinks into it; 2 LIGHT SIDE: lies on it and gets flooded), height above
    the surface while falling, sink depth, flood; TB: seconds since landing, fade in */
-vec2 tsm(vec2 fc){ vec2 u = (fc - TR.xy)/TR.zw; if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) return vec2(0.); return texture(TX, vec2(u.x, 1. - u.y)).rg; }
+/* once it lies on the chocolate, the title rides it: the letters rise and dip with the waves passing under them,
+   and sway slowly, each part of the word on its own beat */
+vec2 tdisp(vec2 fc){
+ float on = TB.y*smoothstep(0., 1.2, TB.x)*(1. - smoothstep(.2, .8, TA.w));
+ if (on <= 0. || MODE == 1) return vec2(0.);          /* the wave step sees the title at rest, so it can't rock itself */
+ float w = 0.;
+ if (WON > .5) { vec2 a = vec2(.14, 0.)*TR.w, b = vec2(0., .22)*TR.w;   /* only the long swell moves the letters, not the fine ripples */
+  w = clamp(.25*(texture(WV, (fc + a + b)/R).r + texture(WV, (fc - a + b)/R).r + texture(WV, (fc + a - b)/R).r + texture(WV, (fc - a - b)/R).r), -.4, .4); }
+ return TR.w*on*(vec2(.007*sin(T*.62 + fc.y*.011 + 2.), .016*sin(T*.9 + fc.x*.0085)) + vec2(-.03*w, .1*w));
+}
+vec4 tsm4(vec2 fc){ vec2 u = (fc - TR.xy)/TR.zw; if (u.x < -.05 || u.y < -.05 || u.x > 1.05 || u.y > 1.05) return vec4(0.);
+ u = (fc + tdisp(fc) - TR.xy)/TR.zw; if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) return vec4(0.); return texture(TX, vec2(u.x, 1. - u.y)); }
+vec2 tsm(vec2 fc){ return tsm4(fc).rg; }
 float ttl(vec2 fc){
  if (TR.z <= 0.) return 0.;
- vec2 v = tsm(fc); float h;
+ vec4 t4 = tsm4(fc); vec2 v = t4.rg; float h;
  vec2 qq = (fc - TR.xy - TR.zw*.5)/vec2(TR.z*.4, TR.w*.55);
  if (dot(qq, qq) > 10.5) return 0.;                    /* far from the title: nothing to add (cheap early out) */
  float on = smoothstep(.25, 0., TA.y);
@@ -143,9 +155,12 @@ float ttl(vec2 fc){
  else h = on*(.32 + .3*TA.w)*v.g*(1. - smoothstep(.75, 1., TA.w));
  vec2 q = (fc - TR.xy - TR.zw*.5)/vec2(TR.z*.4, TR.w*.55); float d = length(q), tau = TB.x, ring = tau*1.5 + .55;
  h += .38*exp(-tau*1.1)*sin((d - ring)*9.)*exp(-(d - ring)*(d - ring)*2.)*step(0., tau)*smoothstep(3.2, 2.2, d);
+ /* the weight of the letters presses the chocolate down around them, and it piles up in a soft rim a little further out */
+ float press = on*smoothstep(0., .6, tau)*(1. - smoothstep(.0, .6, TA.w));
+ h += press*(-.7*t4.b + .55*max(t4.a - .7*t4.b, 0.));
  return h*TB.y;
 }
-float hds(vec2 fc){ if (HMon <= 0.) return 0.; vec2 m = texture(HM, vec2(fc.x/R.x, 1. - fc.y/R.y)).rg; return (.62*m.g - .78*m.r)*HMon; }   /* dent under the letters, chocolate piled up around them */
+float hds(vec2 fc){ if (HMon <= 0.) return 0.; vec2 m = texture(HM, vec2(fc.x/R.x, 1. - fc.y/R.y)).rg; return (.78*m.g - 1.*m.r)*HMon; }   /* dent under the letters, chocolate piled up around them */
 float obj(vec2 fc){ return max(lg(fc), CN > 0 ? candy(fc) : 0.) + mag(fc) + ttl(fc) + hds(fc); }
 out vec4 o;
 float fbm(vec2 p){ float v=0., a=.5; mat2 r=mat2(.8,.6,-.6,.8); for(int k=0;k<${PHONE ? 3 : 4};k++){ v+=a*n(p); p=r*p*2.03+3.1; a*=.5; } return v; }
@@ -225,7 +240,7 @@ void main(){
  o = vec4(pow(max(col, 0.), vec3(.95)), 1.);
  for (int i = 0; i < 3; i++) { if (i >= SN) break; o.rgb = drop(o.rgb, gl_FragCoord.xy, i); }
  if (TR.z > 0.) {
-  vec2 f = gl_FragCoord.xy, u = (f - TR.xy)/TR.zw;
+  vec2 f = gl_FragCoord.xy, u = (f + tdisp(f) - TR.xy)/TR.zw;
   /* seen from straight above: the letters' only depth cue on the chocolate is their shadow, long and soft while they fall,
      short and close once they lie on it */
   float gone = 1. - smoothstep(.5, 1., max(clamp((TA.z - .7)/.4, 0., 1.), TA.w));
@@ -350,7 +365,7 @@ void main(){
  const tBuild = () => {
   const r = tEl.getBoundingClientRect(); if (!r.width) return;
   const cs = getComputedStyle(tEl), fs = parseFloat(cs.fontSize);
-  tPad = fs * .35; tW = r.width + 2 * tPad; tH = r.height + 2 * tPad;
+  tPad = fs * .6; tW = r.width + 2 * tPad; tH = r.height + 2 * tPad;
   const k = Math.min(2, 2048 / tW), cw = Math.round(tW * k), ch = Math.round(tH * k);
   const c = document.createElement('canvas'); c.width = cw; c.height = ch;
   const x = c.getContext('2d', { willReadFrequently: true });
@@ -370,24 +385,25 @@ void main(){
   const thin = parseFloat(tEl.dataset.thin) || 0;
   if (thin > 0) { x.globalCompositeOperation = 'destination-out'; x.lineJoin = 'round'; x.lineWidth = fs * k * thin * 2; x.strokeStyle = '#000';
    for (const [wd, wx, wy] of words) x.strokeText(wd, wx, wy); x.globalCompositeOperation = 'source-over'; }
-  const px = x.getImageData(0, 0, cw, ch).data, N = cw * ch, A = new Float32Array(N), B = new Float32Array(N), T2 = new Float32Array(N);
+  const px = x.getImageData(0, 0, cw, ch).data, N = cw * ch, A = new Float32Array(N), T2 = new Float32Array(N);
   for (let i = 0; i < N; i++) A[i] = px[i * 4 + 3] / 255;
-  /* softened copy: three box blurs ≈ gaussian, about a stroke wide */
-  const rad = Math.max(2, Math.round(fs * k * (parseFloat(cs.fontWeight) < 450 ? .03 : .07)));   /* thin letters: a tighter bevel keeps the hairlines */
-  B.set(A);
-  for (let pass = 0; pass < 3; pass++) {
-   for (let y = 0; y < ch; y++) { let acc = 0; const o = y * cw;
-    for (let i = -rad; i <= rad; i++) acc += B[o + Math.min(cw - 1, Math.max(0, i))];
-    for (let xx = 0; xx < cw; xx++) { T2[o + xx] = acc / (2 * rad + 1); acc += B[o + Math.min(cw - 1, xx + rad + 1)] - B[o + Math.max(0, xx - rad)]; } }
-   for (let xx = 0; xx < cw; xx++) { let acc = 0;
-    for (let i = -rad; i <= rad; i++) acc += T2[Math.min(ch - 1, Math.max(0, i)) * cw + xx];
-    for (let y = 0; y < ch; y++) { B[y * cw + xx] = acc / (2 * rad + 1); acc += T2[Math.min(ch - 1, y + rad + 1) * cw + xx] - T2[Math.max(0, y - rad) * cw + xx]; } }
-  }
-  let mx = 0; for (let i = 0; i < N; i++) if (B[i] > mx) mx = B[i];
-  const D = new Float32Array(N * 2); for (let i = 0; i < N; i++) { D[i * 2] = A[i]; D[i * 2 + 1] = Math.min(1, B[i] / (mx || 1)); }
+  /* three box blurs ≈ gaussian, normalised to 1 */
+  const blur = rad => { const B = new Float32Array(A);
+   for (let pass = 0; pass < 3; pass++) {
+    for (let y = 0; y < ch; y++) { let acc = 0; const o = y * cw;
+     for (let i = -rad; i <= rad; i++) acc += B[o + Math.min(cw - 1, Math.max(0, i))];
+     for (let xx = 0; xx < cw; xx++) { T2[o + xx] = acc / (2 * rad + 1); acc += B[o + Math.min(cw - 1, xx + rad + 1)] - B[o + Math.max(0, xx - rad)]; } }
+    for (let xx = 0; xx < cw; xx++) { let acc = 0;
+     for (let i = -rad; i <= rad; i++) acc += T2[Math.min(ch - 1, Math.max(0, i)) * cw + xx];
+     for (let y = 0; y < ch; y++) { B[y * cw + xx] = acc / (2 * rad + 1); acc += T2[Math.min(ch - 1, y + rad + 1) * cw + xx] - T2[Math.max(0, y - rad) * cw + xx]; } }
+   }
+   let mx = 0; for (let i = 0; i < N; i++) if (B[i] > mx) mx = B[i]; mx = mx || 1; for (let i = 0; i < N; i++) B[i] = Math.min(1, B[i] / mx); return B; };
+  /* G: softened copy about a stroke wide (the bevel); B, A: wide halos — the hollow the letters press into the chocolate and the rim it piles up into */
+  const B = blur(Math.max(2, Math.round(fs * k * (parseFloat(cs.fontWeight) < 450 ? .03 : .07)))), W1 = blur(Math.max(3, Math.round(fs * k * .07))), W2 = blur(Math.max(4, Math.round(fs * k * .17)));
+  const D = new Float32Array(N * 4); for (let i = 0; i < N; i++) { D[i * 4] = A[i]; D[i * 4 + 1] = B[i]; D[i * 4 + 2] = W1[i]; D[i * 4 + 3] = W2[i]; }
   if (!tTex) tTex = gl.createTexture();
   gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tTex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, cw, ch, 0, gl.RG, gl.FLOAT, D);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, cw, ch, 0, gl.RGBA, gl.FLOAT, D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.activeTexture(gl.TEXTURE0);
