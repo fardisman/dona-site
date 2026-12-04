@@ -8,7 +8,12 @@
  cv.id = 'choco'; cv.setAttribute('aria-hidden', 'true');
  const VS = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`;
- const PHONE = innerWidth < 760;   /* phones: one octave less in the flow, so they can afford full resolution */
+ const PHONE = innerWidth < 760;
+ /* VH: height of the canvas = the large viewport. On phones the browser toolbar slides in and out while scrolling;
+    measuring against this fixed height (not innerHeight) means nothing is resized or rebuilt mid-scroll */
+ let VH = innerHeight;
+ let lastW = innerWidth; const wCbs = []; const onW = fn => wCbs.push(fn);
+ addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; wCbs.forEach(fn => fn()); });   /* phones: one octave less in the flow, so they can afford full resolution */
  const FS = `#version 300 es
 precision highp float;
 uniform vec2 R; uniform float T; uniform vec3 M; uniform vec2 S;
@@ -331,7 +336,7 @@ void main(){
   const vr = (L < 0 ? REST + L * 2 : REST + (1 - REST) * Math.min(1, lift / .3)) * pres;   /* the chocolate closes in from the edge */
   const sc = (L < 0 ? .97 + L * .4 : .97 + .2 * lift) * (.8 + .2 * pres);                   /* closer when lifted, smaller as it sinks */
   const s = scale, i = sn * 4;
-  sR.set([cx * s, (innerHeight - cy) * s, layer === null ? 0 : hw * sc * s, hh * sc * s], i);
+  sR.set([cx * s, (VH - cy) * s, layer === null ? 0 : hw * sc * s, hh * sc * s], i);
   sW.set([vr, going ? REST + .08 * sm(.04, .5, ph) : REST, going ? 1 - .45 * sm(.08, .5, ph) : 1, hw * .95 * REST * pres * s], i);
   sX.set([lift * pres, layer === null ? -1 : layer, (t - (land.get(key) ?? -1e9)) / 1000, pres], i);
   sU.set(u, i); sn++;
@@ -443,12 +448,12 @@ void main(){
  /* keep (0..1): how much of the last imprint stays. While the letters move, the old imprint closes up slowly behind them
     (thick chocolate is slow to level out), so they leave a soft trail; at rest the mask is redrawn clean */
  const headDraw = (keep = 0) => {
-  const W = Math.max(2, Math.round(innerWidth / HS)), H = Math.max(2, Math.round(innerHeight / HS));
+  const W = Math.max(2, Math.round(innerWidth / HS)), H = Math.max(2, Math.round(VH / HS));
   if (hmC.width !== W || hmC.height !== H) { hmC.width = W; hmC.height = H; keep = 0; }
   hmX.globalAlpha = 1; hmX.globalCompositeOperation = 'source-over'; hmX.fillStyle = keep > 0 ? `rgba(0,0,0,${(1 - keep).toFixed(3)})` : '#000'; hmX.fillRect(0, 0, W, H);
   hmX.globalCompositeOperation = keep > 0 ? 'lighten' : 'lighter';
   let any = false;
-  for (const h of heads) { const r = h.el.getBoundingClientRect(); if (r.bottom < -100 || r.top > innerHeight + 100 || !r.width) continue;
+  for (const h of heads) { const r = h.el.getBoundingClientRect(); if (r.bottom < -100 || r.top > VH + 100 || !r.width) continue;
    const op = parseFloat(getComputedStyle(h.el).opacity); if (op < .05) continue;
    hmX.globalAlpha = Math.min(1, op); hmX.drawImage(h.cv, (r.left - h.pad) / HS, (r.top - h.pad) / HS); any = true; }
   hmX.globalAlpha = 1;
@@ -460,14 +465,14 @@ void main(){
   gl.uniform1f(uHMon, any ? 1 : 0);
  };
  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(() => { try { headBuild(); } catch (e) { console.warn('heads', e); } }, 400));
- { let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { try { headBuild(); } catch (e) {} }, 300); }); }
+ { let rt; onW(() => { clearTimeout(rt); rt = setTimeout(() => { try { headBuild(); } catch (e) {} }, 300); }); }
  /* headings rendered later by scripts (HIGH-END candies, language switch) */
  setTimeout(() => { try { headBuild(); } catch (e) {} }, 2500);
  document.addEventListener('dona:lang', () => setTimeout(() => { try { headBuild(); } catch (e) {} }, 100));
  if (tMode) {
   const go = () => { try { tBuild(); } catch (e) { console.warn('title', e); } if (!tOn) tEl.classList.add('tfail'); };
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(go, 60));
-  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(go, 250); });
+  let rt; onW(() => { clearTimeout(rt); rt = setTimeout(go, 250); });
  }
  /* the magnet candy is drawn by the shader (so the chocolate can hold it); the <img> stays for layout and as the fallback */
  const mgEl = document.querySelector('.magnet img');
@@ -500,7 +505,7 @@ void main(){
  let wT = [], wF = [], wCur = 0, wW = 0, wH = 0, wOn = false, wFresh = true;
  const waveSize = () => {
   wOn = false; if (!wOK) return;
-  const c = PHONE ? 4 : 5, w = Math.max(8, Math.round(innerWidth / c)), h = Math.max(8, Math.round(innerHeight / c));
+  const c = PHONE ? 4 : 5, w = Math.max(8, Math.round(innerWidth / c)), h = Math.max(8, Math.round(VH / c));
   if (w === wW && h === wH && wT.length) { wOn = true; return; }
   wW = w; wH = h; gl.activeTexture(gl.TEXTURE5);
   for (let i = 0; i < 2; i++) {
@@ -517,7 +522,7 @@ void main(){
   gl.uniform2f(uWZ, w, h); wFresh = true; wOn = true;
  };
  gl.uniform1i(uMODE, 0); gl.uniform1f(uWON, 0); gl.uniform2f(uWZ, 8, 8);
- const size = () => { W = cv.width = Math.max(2, Math.round(innerWidth * scale)); H = cv.height = Math.max(2, Math.round(innerHeight * scale)); gl.viewport(0, 0, W, H); gl.uniform2f(uR, W, H); try { waveSize(); } catch (e) { wOn = false; } };
+ const size = () => { VH = cv.clientHeight || innerHeight; const nw = Math.max(2, Math.round(innerWidth * scale)), nh = Math.max(2, Math.round(VH * scale)); if (nw === W && nh === H) return; W = cv.width = nw; H = cv.height = nh; gl.viewport(0, 0, W, H); gl.uniform2f(uR, W, H); try { waveSize(); } catch (e) { wOn = false; } };
  document.body.prepend(cv); document.documentElement.classList.add('has-choco');
  /* home page: the DONA wordmark is pressed up out of the chocolate as a rounded relief */
  let logoEl = null, lp0 = 0;
@@ -541,7 +546,7 @@ void main(){
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
    };
-   upload(); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(upload, 300); });
+   upload(); let rt; onW(() => { clearTimeout(rt); rt = setTimeout(upload, 300); });
    gl.uniform1i(gl.getUniformLocation(pr, 'LG'), 0);
    logoEl = hl; logoEl._px = 220 / 1800; logoEl._py = 220 / 296; lp0 = performance.now(); document.documentElement.classList.add('emboss');
   };
@@ -576,10 +581,14 @@ void main(){
  }
  const prog = k => { if (k <= 0) return 0; if (k < 1.05) return 1 - Math.pow(1 - k / 1.05, 3); const u = Math.min(1, (k - 1.05) / .9); return 1 - .55 * u * u * (3 - 2 * u); };
  /* pointer: position eases toward the cursor, strength rises while moving and fades when still */
- let mx = innerWidth / 2, my = innerHeight / 2, tx = mx, ty = my, ms = 0, mt = 0, pmx = mx, pmy = my, sy = scrollY;
+ let mx = innerWidth / 2, my = VH / 2, tx = mx, ty = my, ms = 0, mt = 0, pmx = mx, pmy = my, sy = scrollY;
  addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; mt = Math.min(1, mt + .25); }, { passive: true });
  let vis = true; document.addEventListener('visibilitychange', () => vis = !document.hidden);
- const t0 = performance.now(); let last = 0, slow = 0, fast = PHONE ? (navigator.hardwareConcurrency || 4) > 2 : !small;   /* start at 60 fps where the device can hold it (phones included); slow devices fall back to 30 below */
+ const t0 = performance.now();
+ /* one chocolate across pages: the flow picks up where the previous page left it */
+ let tc = t0; try { const p = JSON.parse(sessionStorage.getItem('donaT') || 'null'); if (p && Date.now() - p.at < 60000) tc = t0 - p.el - (Date.now() - p.at); } catch (e) {}
+ addEventListener('pagehide', () => { try { sessionStorage.setItem('donaT', JSON.stringify({ el: performance.now() - tc, at: Date.now() })); } catch (e) {} });
+ let last = 0, slow = 0, fast = PHONE ? (navigator.hardwareConcurrency || 4) > 2 : !small;   /* start at 60 fps where the device can hold it (phones included); slow devices fall back to 30 below */
  function frame(t) {
   requestAnimationFrame(frame);
   if (!vis || t - last < (fast ? 14 : 30)) return;   /* 120 Hz screens still get 60 */
@@ -591,26 +600,26 @@ void main(){
   pmx = mx; pmy = my;
   mx += (tx - mx) * ez(.12); my += (ty - my) * ez(.12); mt *= Math.pow(.94, f); ms += (mt - ms) * ez(.15);
   sy += (scrollY - sy) * ez(.35); if (Math.abs(scrollY - sy) < .5) sy = scrollY;   /* scroll-driven melting/flooding follows the page softly */
-  gl.uniform1f(uT, reduce ? 20 : (t - t0) / 1000);
-  gl.uniform3f(uM, mx * scale, (innerHeight - my) * scale, ms);
+  gl.uniform1f(uT, reduce ? 20 : (t - tc) / 1000);
+  gl.uniform3f(uM, mx * scale, (VH - my) * scale, ms);
   gl.uniform2f(uS, 0, sy * scale);
   if (logoEl) {
    const r = logoEl.getBoundingClientRect(), pw = r.width * logoEl._px, ph = r.height * logoEl._py, k = (t - lp0 - 300) / 2600;
    const e = reduce ? 1 : k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);   /* rises with a soft overshoot */
-   gl.uniform4f(uLR, (r.left - pw) * scale, (innerHeight - r.bottom - ph) * scale, (r.width + 2 * pw) * scale, (r.height + 2 * ph) * scale);
+   gl.uniform4f(uLR, (r.left - pw) * scale, (VH - r.bottom - ph) * scale, (r.width + 2 * pw) * scale, (r.height + 2 * ph) * scale);
    gl.uniform1f(uLP, Math.max(0, e) * (1 + .06 * Math.sin((t - lp0) / 700)));
   } else gl.uniform1f(uLP, 0);
   /* scrolling melts the logo */
-  gl.uniform1f(uMF, logoEl ? Math.min(1, Math.max(0, sy / (innerHeight * .65))) : 0);
+  gl.uniform1f(uMF, logoEl ? Math.min(1, Math.max(0, sy / (VH * .65))) : 0);
   let cn = 0; sn = 0;
   for (const c of emerging) {
    if (cn >= MAXC) break;
-   const r = c.el.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50 || !r.width) continue;
+   const r = c.el.getBoundingClientRect(); if (r.bottom < -50 || r.top > VH + 50 || !r.width) continue;
    const ins = .07, k = (t - (c.at || 0)) / 1000;
    let pv = reduce ? .45 : prog(k);
    if (c.wait) { const u = c.from ? Math.min(1, (t - c.from) / 900) : 1; pv = .45 + (.3 - .45) * u; }   /* waiting: low, half-sunk */
    const w = r.width * (1 - 2 * ins), h = r.height * (1 - 2 * ins), cx = r.left + r.width * (.5 + .015), cy = r.top + r.height * (.5 + .02);
-   cbA.set([cx * scale, (innerHeight - cy) * scale, w / 2 * scale, h / 2 * scale], cn * 4);
+   cbA.set([cx * scale, (VH - cy) * scale, w / 2 * scale, h / 2 * scale], cn * 4);
    cpA.set([c.shape[0], pv, c.shape[1], 0], cn * 4); cn++;
   }
   const stages = document.getElementsByClassName('vstage');   /* HIGH-END candies are rendered after this script runs */
@@ -619,12 +628,12 @@ void main(){
   for (const st of stages) {
    if (cn >= MAXC) break;
    const img = st.querySelector('.cut3d:not(.hide) img') || st.querySelector('.spin img');
-   const r = img.getBoundingClientRect(); if (r.bottom < -80 || r.top > innerHeight + 80 || !r.width) continue;
+   const r = img.getBoundingClientRect(); if (r.bottom < -80 || r.top > VH + 80 || !r.width) continue;
    const foil = !img.closest('.cut3d'), layer = foil && faOn ? faMap.get(img.getAttribute('src')) : undefined;
    if (foil && layer !== undefined) {
     img.classList.add('gl');
     if (sn >= 3) continue;
-    const y = (r.top + r.height / 2) / innerHeight;
+    const y = (r.top + r.height / 2) / VH;
     /* like the DONA logo on the home page: rises out of the chocolate with a soft overshoot when it comes into view,
        chocolate running off the foil, and melts back down into it as you scroll on */
     const key = img.getAttribute('src'), en = sm(1.05, .7, y), ml = sm(.32, -.05, y);
@@ -636,7 +645,7 @@ void main(){
     slot(key, t, il + FU[0] * NW * k, it + FU[1] * NH * k, FU[2] * NW * k, FU[3] * NH * k, L, ph, pres, layer, FU);
     continue;
    }
-   const y = (r.top + r.height / 2) / innerHeight;
+   const y = (r.top + r.height / 2) / VH;
    const en = Math.min(1, Math.max(0, (1.02 - y) / .38)), ml = Math.min(1, Math.max(0, (.3 - y) / .38));
    const rv = Math.min(1, Math.max(0, (en - .42) / .5));
    const bump = en < .42 ? en / .42 : 1 - .55 * rv * rv * (3 - 2 * rv);
@@ -645,14 +654,14 @@ void main(){
    const nw = img.naturalWidth || 4, nh = img.naturalHeight || 3, k = Math.min(r.width / nw, r.height / nh), w = nw * k, h = nh * k;
    const cut = img.closest('.cut3d') !== null, ph = /photo-/.test(img.src), ix = cut ? .04 : ph ? .19 : .1, iy = cut ? .05 : ph ? .09 : .12;   /* photo-: real foil photos */
    const cx = r.left + r.width / 2, cy = r.top + r.height / 2 + h * (cut ? .04 : ph ? -.03 : .1);
-   cbA.set([cx * scale, (innerHeight - cy) * scale, w * (.5 - ix) * scale, h * (.5 - iy) * scale], cn * 4);
+   cbA.set([cx * scale, (VH - cy) * scale, w * (.5 - ix) * scale, h * (.5 - iy) * scale], cn * 4);
    cpA.set([0, reduce ? .45 : bump, 0, ml], cn * 4); cn++;
   }
   gl.uniform4fv(uCB, cbA); gl.uniform4fv(uCP, cpA); gl.uniform1i(uCN, cn);
   /* magnet candy: lifted out of the chocolate, held, dropped back in, rests in it, again */
   if (mgEl) {
    const r = mgEl.getBoundingClientRect();
-   if (r.bottom > -40 && r.top < innerHeight + 40 && r.width) {
+   if (r.bottom > -40 && r.top < VH + 40 && r.width) {
     /* the chocolate is pushed aside, a clean magnetic field opens, the candy falls onto it and is held; then it lifts away
        and the chocolate flows back */
     const per = 6500, p = reduce ? .5 : ((t - t0) / per) % 1, w = r.width, h = w * mgAsp;
@@ -662,7 +671,7 @@ void main(){
     const lift = p < .32 ? 1 - fall * fall : p < .74 ? 0 : sm(.74, .9, p);
     const alpha = p < .16 ? 0 : p < .2 ? (p - .16) / .04 : p < .78 ? 1 : 1 - sm(.8, .9, p);
     const sc = 1 + .55 * lift + (p > .32 && p < .74 ? .008 * Math.sin((p - .32) * 40) * Math.exp(-(p - .32) * 12) : 0);
-    const s = scale, cx = (r.left + w / 2) * s, cy = (innerHeight - r.top - r.height / 2) * s, FR = w * .5 * 1.75 * s * cr, i4 = sn * 4;
+    const s = scale, cx = (r.left + w / 2) * s, cy = (VH - r.top - r.height / 2) * s, FR = w * .5 * 1.75 * s * cr, i4 = sn * 4;
     if (sn < 3 && mgOn) {
      sR.set([cx, cy, w * .42 * sc * s, h * .42 * sc * s], i4); sW.set([2, 1, 0, FR], i4); sX.set([0, -1, -1, cr], i4); sU.set(/topx-/.test(mgEl.src) ? FU : [.5, .5, .5, .5], i4); sn++;
      gl.uniform4f(uMX, FR, alpha, p >= .32 ? (p - .32) * per / 1000 : -1, lift);
@@ -683,16 +692,16 @@ void main(){
    if (fl >= 1 && tLand < 0) tLand = t;
    sc = 1 + .45 * lift;
    if (tMode === 1) {                                     /* sinks into the chocolate as you scroll, like LIGHT SIDE */
-    flood = Math.min(1, Math.max(0, sy / (innerHeight * .55)));
+    flood = Math.min(1, Math.max(0, sy / (VH * .55)));
    } else {                                               /* glass: scrolling floods it with chocolate */
-    flood = Math.min(1, Math.max(0, sy / (innerHeight * .55)));
+    flood = Math.min(1, Math.max(0, sy / (VH * .55)));
    }
    const fl2 = reduce ? 0 : 1 - lift;                     /* once it lies on the chocolate it rides the flow a little */
    sc *= 1 + .006 * fl2 * Math.sin(k * .8);
    if (tLand > 0 && !reduce) { const tl = (t - tLand) / 1000; sc *= 1 - .03 * Math.exp(-tl * 2.6) * Math.sin(tl * 7.5); }   /* lands: dips in, bobs up, settles */
    const w = tW * sc, h = tH * sc, cx = r.left + r.width / 2 + fl2 * 3 * Math.sin(k * .37), cy = r.top + r.height / 2 + fl2 * 2 * Math.cos(k * .29);
-   if (r.bottom + tPad > -20 && r.top - tPad < innerHeight + 20) {
-    gl.uniform4f(uTR, (cx - w / 2) * s, (innerHeight - cy - h / 2) * s, w * s, h * s);
+   if (r.bottom + tPad > -20 && r.top - tPad < VH + 20) {
+    gl.uniform4f(uTR, (cx - w / 2) * s, (VH - cy - h / 2) * s, w * s, h * s);
     gl.uniform4f(uTA, tMode, lift, sink, flood);
     gl.uniform4f(uTB, tLand > 0 ? (t - tLand) / 1000 : -1, fade, tMat, 0);
    } else gl.uniform4f(uTR, 0, 0, 0, 0);
@@ -704,7 +713,7 @@ void main(){
    const steps = fast ? 1 : 2;
    gl.viewport(0, 0, wW, wH); gl.uniform1i(uMODE, 1); gl.activeTexture(gl.TEXTURE5);
    for (let i = 0; i < steps; i++) {
-    gl.uniform4f(uMP, pmx * scale, (innerHeight - pmy) * scale, sp, wFresh ? 1 : 0); wFresh = false;
+    gl.uniform4f(uMP, pmx * scale, (VH - pmy) * scale, sp, wFresh ? 1 : 0); wFresh = false;
     gl.bindTexture(gl.TEXTURE_2D, wT[wCur]); gl.bindFramebuffer(gl.FRAMEBUFFER, wF[1 - wCur]);
     gl.drawArrays(gl.TRIANGLES, 0, 3); wCur = 1 - wCur;
    }
