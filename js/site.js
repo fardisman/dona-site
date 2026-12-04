@@ -131,7 +131,7 @@ const TRACK = MUSIC.src;
 let EL = null, fadeT = 0, waiting = false, unhook = () => {};
 /* the track starts loading right away, so it can begin the moment the browser allows sound */
 function mkEL() { if (!EL) { EL = new Audio(); EL.preload = 'auto'; EL.loop = true; EL.volume = 0; EL.src = TRACK; EL.load(); } }
-let pref0 = '1'; try { pref0 = sessionStorage.getItem('dona-music') || '1'; } catch (e) {}
+let pref0 = '1'; try { pref0 = sessionStorage.getItem('dona-music') || '0'; } catch (e) {}
 if (pref0 === '1') mkEL();
 const mus = $('#mus');
 function fade(v, ms, done) { clearInterval(fadeT); const a = EL.volume, t0 = performance.now(); fadeT = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); EL.volume = Math.max(0, Math.min(1, a + (v - a) * k)); if (k >= 1) { clearInterval(fadeT); done && done(); } }, 40); }
@@ -246,8 +246,8 @@ window.DONA = { PRICE, fmt, itemPrice,$, $$, T, HE, BOXC, cart, toast, reduce, s
 document.addEventListener('DOMContentLoaded', () => {
  spins(); reveal(); collect(); setLang(lang); watchOff(); carousel();
  if (document.querySelector('.lines-sec') && !reduce) { document.body.classList.add('home-in'); document.querySelectorAll('.lines-sec .rv').forEach(el => el.classList.add('in')); }
- /* music starts by itself; if the browser blocks sound until the first touch, it starts on the first touch, click, key or scroll */
- let pref = '1'; try { pref = sessionStorage.getItem('dona-music') || '1'; } catch (e) {}
+ /* music is off until the visitor turns it on; once on, it carries over to the next page (and waits for the first touch if the browser blocks sound) */
+ let pref = '1'; try { pref = sessionStorage.getItem('dona-music') || '0'; } catch (e) {}
  if (pref === '1') {
   /* browsers allow sound only after the first tap, click or key; keep trying on every such gesture until it plays */
   const evs = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown', 'wheel', 'scroll'];
