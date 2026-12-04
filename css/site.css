@@ -543,3 +543,11 @@ nav.top{view-transition-name:topnav}
 @keyframes vt-out{to{opacity:0}}
 @keyframes vt-in{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
+
+/* music button: clearly off until pressed, clearly on (gold, softly breathing) while it plays */
+.mus{position:relative;transition:background .3s,color .3s,border-color .3s}
+.mus[aria-pressed=false]{color:rgba(216,201,187,.6);border-color:rgba(240,196,138,.2)}
+.mus[aria-pressed=false] svg{opacity:.55}
+.mus[aria-pressed=false]::after{content:"";position:absolute;left:10px;top:50%;width:17px;height:1.5px;background:currentColor;transform:translateY(-50%) rotate(-45deg);border-radius:2px;opacity:.8}
+.mus[aria-pressed=true]{background:rgba(240,196,138,.22);border-color:rgba(240,196,138,.7);color:#fff;animation:musOn 2.4s ease-in-out infinite}
+@keyframes musOn{50%{box-shadow:0 0 0 4px rgba(240,196,138,.12)}}
