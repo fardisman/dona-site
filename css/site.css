@@ -526,3 +526,9 @@ nav.top a{font-weight:400;letter-spacing:.06em;font-size:12.5px}
 .has-choco .ttlhero h1.tfail{color:var(--cream);-webkit-text-fill-color:currentColor}
 /* more air between the candy and the foil / cut switch */
 .vtabs{margin-top:clamp(28px,4.5vw,56px)!important}
+
+/* HIGH-END title: Gerhaus (GGBotNet, SIL OFL), thinned and drawn in copper leaf like the logo on the black box */
+@font-face{font-family:Gerhaus;src:url(/fonts/Gerhaus-Regular.woff2) format('woff2');font-weight:400;font-display:block}
+h1.big.he-title{font-family:Gerhaus,var(--disp);font-weight:400;font-size:clamp(30px,8.4vw,190px);letter-spacing:.18em;line-height:1.02;max-width:none;white-space:nowrap;margin-right:-.18em}
+@media(max-width:760px){h1.big.he-title{font-size:13vw;letter-spacing:.06em;margin-right:-.06em}}
+.has-choco .ttlhero h1.he-title.tfail,html:not(.has-choco):not(.pre-choco) .ttlhero h1.he-title{color:#d49c6c;-webkit-text-fill-color:#d49c6c}   /* plain-page fallback */

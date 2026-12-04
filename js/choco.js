@@ -248,10 +248,11 @@ void main(){
     tc = vec3(.95, .915, .86)*(.5 + .58*wrap)*grain;
     tc += vec3(.42, .2, .09)*.42*smoothstep(.4, .05, v.g)*v.r;            /* light glows warm through the thin edges */
     tc += vec3(1., .97, .92)*(.38*spt + .12*pow(clamp(dot(Nt, Ht), 0., 1.), 9.));
-    if (TB.z > .5) {                                                       /* polished gold leaf: dark in the bevels, bright where it faces the light */
+    if (TB.z > .5) {                                                       /* polished metal leaf (1 gold, 2 copper like the black box's logo): dark in the bevels, bright where it faces the light */
      float env = smoothstep(-.5, .75, dot(Nt.xy, vec2(-.55, .75))*1.6 + (Nt.z - .8)*1.2);
-     tc = mix(vec3(.36, .22, .1), vec3(1., .82, .5), .3 + .7*env*(.55 + .45*dft))*(.94 + .06*n(f*vec2(.22, 3.)));
-     tc += vec3(1., .95, .82)*(1.35*spt + .22*pow(clamp(dot(Nt, Ht), 0., 1.), 10.));
+     vec3 m0 = TB.z > 1.5 ? vec3(.3, .15, .08) : vec3(.36, .22, .1), m1 = TB.z > 1.5 ? vec3(1., .74, .52) : vec3(1., .82, .5);
+     tc = mix(m0, m1, .3 + .7*env*(.55 + .45*dft))*(.94 + .06*n(f*vec2(.22, 3.)));
+     tc += (TB.z > 1.5 ? vec3(1., .88, .76) : vec3(1., .95, .82))*(1.35*spt + .22*pow(clamp(dot(Nt, Ht), 0., 1.), 10.));
     }
     /* capillary front: rises from where the letters touch the chocolate and creeps in from their edges, unevenly */
     float af = .42*(1. - v.g) + .26*u.y + .22*n(u*vec2(16., 6.) + 3.1) + .1*n(u*vec2(55., 20.));
@@ -343,7 +344,7 @@ void main(){
  const uTR = gl.getUniformLocation(pr, 'TR'), uTA = gl.getUniformLocation(pr, 'TA'), uTB = gl.getUniformLocation(pr, 'TB');
  gl.uniform1i(gl.getUniformLocation(pr, 'TX'), 3);
  const tEl = document.querySelector('h1.big');
- const tMat = tEl && tEl.dataset.mat === 'gold' ? 1 : 0;   /* title material: porcelain (default) or gold leaf */
+ const tMat = !tEl ? 0 : ({ gold: 1, copper: 2 })[tEl.dataset.mat] || 0;   /* title material: porcelain (default), gold or copper leaf */
  const tMode = !tEl ? 0 : /high-end/.test(location.pathname) ? 1 : /light-side/.test(location.pathname) ? 2 : 0;
  let tOn = false, tPad = 0, tW = 0, tH = 0, tT0 = 0, tLand = -1e9, tTex = null;
  const tBuild = () => {
@@ -356,14 +357,19 @@ void main(){
   x.font = `${cs.fontStyle} ${cs.fontWeight} ${fs * k}px ${cs.fontFamily}`; x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
   if ('letterSpacing' in x) x.letterSpacing = (parseFloat(cs.letterSpacing) || 0) * k + 'px';
   const node = [...tEl.childNodes].find(nd => nd.nodeType === 3); if (!node) return;
-  const rg = document.createRange(), re = /\S+/g; let m;
+  const rg = document.createRange(), re = /\S+/g, words = []; let m;
   while ((m = re.exec(node.data))) {
    rg.setStart(node, m.index); rg.setEnd(node, m.index + m[0].length);
    const wr = rg.getBoundingClientRect(), mt = x.measureText(m[0]);
    const asc = mt.fontBoundingBoxAscent / k, dsc = mt.fontBoundingBoxDescent / k;
    const base = wr.top + (wr.height - asc - dsc) / 2 + asc;
    x.fillText(m[0], (wr.left - r.left + tPad) * k, (base - r.top + tPad) * k);
+   words.push([m[0], (wr.left - r.left + tPad) * k, (base - r.top + tPad) * k]);
   }
+  /* data-thin: shave the strokes evenly (share of the font size per side) for a finer line than the font has */
+  const thin = parseFloat(tEl.dataset.thin) || 0;
+  if (thin > 0) { x.globalCompositeOperation = 'destination-out'; x.lineJoin = 'round'; x.lineWidth = fs * k * thin * 2; x.strokeStyle = '#000';
+   for (const [wd, wx, wy] of words) x.strokeText(wd, wx, wy); x.globalCompositeOperation = 'source-over'; }
   const px = x.getImageData(0, 0, cw, ch).data, N = cw * ch, A = new Float32Array(N), B = new Float32Array(N), T2 = new Float32Array(N);
   for (let i = 0; i < N; i++) A[i] = px[i * 4 + 3] / 255;
   /* softened copy: three box blurs ≈ gaussian, about a stroke wide */
