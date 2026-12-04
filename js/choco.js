@@ -556,7 +556,7 @@ void main(){
  let emerging = [];
  const SHAPE = src => /lh-sq|lsp-sq/.test(src) ? [1, .32] : /lh-br|lsp-br/.test(src) ? [1, .45] : [0, 0];
  window.DONA_CHOCO = {
-  /* front collection rises out of the chocolate; the others wait beside it, half-sunk */
+  /* front collection rises out of the chocolate; the others wait beside it, fully under the chocolate */
   emerge(imgs, waiting) {
    const now = performance.now();
    const many = imgs.length > 6, front = [...imgs].slice(0, MAXC).map((el, i) => {
@@ -617,7 +617,7 @@ void main(){
    const r = c.el.getBoundingClientRect(); if (r.bottom < -50 || r.top > VH + 50 || !r.width) continue;
    const ins = .07, k = (t - (c.at || 0)) / 1000;
    let pv = reduce ? .45 : prog(k);
-   if (c.wait) { const u = c.from ? Math.min(1, (t - c.from) / 900) : 1; pv = .45 + (.3 - .45) * u; }   /* waiting: low, half-sunk */
+   if (c.wait) { if (!c.from) continue; const u = Math.min(1, (t - c.from) / 1100); if (u >= 1) continue; pv = .45 * (1 - u * u * (3 - 2 * u)); }   /* the collection that left the front sinks all the way back under the chocolate */
    const w = r.width * (1 - 2 * ins), h = r.height * (1 - 2 * ins), cx = r.left + r.width * (.5 + .015), cy = r.top + r.height * (.5 + .02);
    cbA.set([cx * scale, (VH - cy) * scale, w / 2 * scale, h / 2 * scale], cn * 4);
    cpA.set([c.shape[0], pv, c.shape[1], 0], cn * 4); cn++;

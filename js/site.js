@@ -227,7 +227,7 @@ function carousel() {
  };
  const emerge = () => { if (window.DONA_CHOCO && seen) window.DONA_CHOCO.emerge(cards[cur].querySelectorAll('.lp'), cards.filter((c, i) => i !== cur).flatMap(c => [...c.querySelectorAll('.lp')])); };
  let seen = false;
- if (window.DONA_CHOCO) cards[cur].querySelectorAll('.lp').forEach(el => el.classList.add('sunk'));
+ if (window.DONA_CHOCO) cards.forEach((c, i) => c.querySelectorAll('.lp').forEach(el => el.classList.add(i === cur ? 'sunk' : 'wait')));   /* nothing shows before its card is in front */
  const go = i => { const was = cur; cur = (i + n) % n; dx = 0; place(false); if (cur !== was) emerge(); };
  const auto = () => { clearInterval(timer); if (!reduce) timer = setInterval(() => go(cur + 1), 7500); };
  nav.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; b.dataset.d ? go(cur + +b.dataset.d) : go(+b.dataset.i); auto(); });
@@ -238,9 +238,10 @@ function carousel() {
  cards.forEach((c, i) => c.addEventListener('click', e => { if (moved || i !== cur) { e.preventDefault(); if (!moved) { go(i); auto(); } } }));
  wrap.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { go(cur + 1); auto(); } if (e.key === 'ArrowLeft') { go(cur - 1); auto(); } });
  wrap.addEventListener('mouseenter', () => clearInterval(timer)); wrap.addEventListener('mouseleave', auto);
- place(false); auto();
+ place(false);   /* auto-turning starts once the section is in view, so the first collection gets its full turn */
  /* the candies of the front collection rise out of the chocolate the first time the section comes into view */
- if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es[0].isIntersecting && !seen) { seen = true; emerge(); io.disconnect(); } }, { threshold: .35 }); io.observe(wrap); }
+ if (!('IntersectionObserver' in window)) auto();
+ if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es[0].isIntersecting && !seen) { seen = true; emerge(); auto(); io.disconnect(); } }, { threshold: .35 }); io.observe(wrap); }
 }
 window.DONA = { PRICE, fmt, itemPrice,$, $$, T, HE, BOXC, cart, toast, reduce, spins, get lang() { return lang; }, setLang, collect};
 document.addEventListener('DOMContentLoaded', () => {
