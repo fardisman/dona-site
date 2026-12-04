@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Корзина — DONA</title>
+<title>Корзина · DONA</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1e0e06">
 <link rel="icon" href="/assets/logo-oval.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600&family=Onest:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=57">
+<link rel="stylesheet" href="/css/site.css?v=58">
 </head>
 <body data-page="cart">
 <main>
@@ -31,7 +31,7 @@
   </div>
   <div class="empty" id="empty" hidden>
    <p style="font-size:22px;color:#fff;margin:0 0 6px" data-en="Your cart is empty" data-uz="Savatingiz bo‘sh">Корзина пока пустая</p>
-   <p data-en="Pick a collection to get started." data-uz="Boshlash uchun to‘plamni tanlang.">Выберите коллекцию — и начнём.</p>
+   <p data-en="Start with one of the collections." data-uz="To‘plamlardan biridan boshlang.">Начните с одной из коллекций.</p>
    <div class="row-acts" style="justify-content:center"><a class="stk" href="/high-end">HIGH-END</a><a class="stk r" href="/light-side">LIGHT SIDE OF THE MOON</a></div>
   </div>
   <div class="done" id="done">
@@ -44,8 +44,8 @@
  </section>
 </main>
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
-<script src="/js/choco.js?v=76"></script>
-<script src="/js/site.js?v=49"></script>
+<script src="/js/choco.js?v=77"></script>
+<script src="/js/site.js?v=50"></script>
 <script>
 (function(){
 const D=window.DONA,{$,$$,HE,T,BOXC,cart}=D;
@@ -101,7 +101,7 @@ $('#send').onclick=async()=>{
  let id='';
  try{const r=await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,name,contact:ct,address:addr,note,lang:D.lang,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||''})});
   const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||r.status);id=j.id}
- catch(e){b.disabled=false;err.innerHTML=T('Не получилось отправить. Напишите нам в Telegram — ','Could not send. Please message us on Telegram — ','Yuborib bo‘lmadi. Telegramda yozing — ')+`<a class="link" href="https://t.me/dona_sales?text=${encodeURIComponent(summary(''))}" target="_blank" rel="noopener">@dona_sales</a>`;return}
+ catch(e){b.disabled=false;err.innerHTML=T('Не получилось отправить. Напишите нам в Telegram: ','Could not send. Please message us on Telegram: ','Yuborib bo‘lmadi. Telegramda yozing: ')+`<a class="link" href="https://t.me/dona_sales?text=${encodeURIComponent(summary(''))}" target="_blank" rel="noopener">@dona_sales</a>`;return}
  $('#tg').href='https://t.me/dona_sales?text='+encodeURIComponent(summary(id));
  $('#oid').textContent=id;$('#done').classList.add('on');cart.clear();$('#cg').hidden=true;$('#empty').hidden=true;b.disabled=false;scrollTo({top:0,behavior:'smooth'})};
 })();

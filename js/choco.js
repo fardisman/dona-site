@@ -491,8 +491,8 @@ void main(){
  const uR = gl.getUniformLocation(pr, 'R'), uT = gl.getUniformLocation(pr, 'T'), uM = gl.getUniformLocation(pr, 'M'), uS = gl.getUniformLocation(pr, 'S');
  const small = innerWidth < 760 || (navigator.hardwareConcurrency || 4) <= 4;
  const DPR = devicePixelRatio || 1;
- let scale = PHONE ? Math.min(2, DPR) : small ? Math.min(1.4, DPR) : Math.min(1.6, DPR), W, H;
- const FLOOR = PHONE ? 1.1 : .8;   /* render at (close to) device resolution so nothing looks pixelated */
+ let scale = PHONE ? Math.min(1.8, DPR) : small ? Math.min(1.4, DPR) : Math.min(1.6, DPR), W, H;
+ const FLOOR = PHONE ? 1 : .8;   /* render at (close to) device resolution so nothing looks pixelated */
  /* living surface: two float textures, ping-ponged by the wave step (falls back to the still surface if floats can't be drawn into) */
  const uMODE = gl.getUniformLocation(pr, 'MODE'), uWZ = gl.getUniformLocation(pr, 'WZ'), uMP = gl.getUniformLocation(pr, 'MP'), uWON = gl.getUniformLocation(pr, 'WON');
  gl.uniform1i(gl.getUniformLocation(pr, 'WV'), 5);
@@ -579,7 +579,7 @@ void main(){
  let mx = innerWidth / 2, my = innerHeight / 2, tx = mx, ty = my, ms = 0, mt = 0, pmx = mx, pmy = my, sy = scrollY;
  addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; mt = Math.min(1, mt + .25); }, { passive: true });
  let vis = true; document.addEventListener('visibilitychange', () => vis = !document.hidden);
- const t0 = performance.now(); let last = 0, slow = 0, fast = !small;   /* computers: 60 fps; phones and weak devices: 30 */
+ const t0 = performance.now(); let last = 0, slow = 0, fast = PHONE ? (navigator.hardwareConcurrency || 4) > 2 : !small;   /* start at 60 fps where the device can hold it (phones included); slow devices fall back to 30 below */
  function frame(t) {
   requestAnimationFrame(frame);
   if (!vis || t - last < (fast ? 14 : 30)) return;   /* 120 Hz screens still get 60 */

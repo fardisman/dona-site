@@ -24,21 +24,21 @@ const T = (ru, en, uz) => lang === 'en' ? en : lang === 'uz' ? (uz ?? ru) : ru;
 /* ---------- the four HIGH-END flavours and the Light Side box (shared data) ---------- */
 const HE = [
  {k: 'macadamia', name: 'Macadamia Caramel', ui: '#d9dde4', kick: 'Milk · Hawaii',
-  ru: 'Макадамия в мягкой карамели и нежном молочном шоколаде. Тянется, тает во рту, и вкус держится ещё долго.',
-  en: 'Macadamia in soft caramel and delicate milk chocolate. Chewy, melting, and the taste lingers.',
-  uz: 'Yumshoq karamel va nozik sutli shokoladdagi makadamiya. Cho‘ziladi, og‘izda eriydi, ta’mi uzoq qoladi.'},
+  ru: 'Макадамия в мягкой тягучей карамели и нежном молочном шоколаде. Маслянистая, сливочная, ни на что не похожая.',
+  en: 'Macadamia in soft, chewy caramel and delicate milk chocolate. Buttery, creamy, unlike anything else.',
+  uz: 'Yumshoq cho‘ziluvchan karamel va nozik sutli shokoladdagi makadamiya. Moyli, qaymoqli, hech narsaga o‘xshamaydi.'},
  {k: 'walnuts', name: 'Salted Walnuts', ui: '#ff3b46', kick: 'Milk · Uzbekistan',
-  ru: 'Карамелизованный грецкий орех и щепотка морской соли в молочном шоколаде. Сладко и солоно одновременно — и это отлично работает.',
-  en: 'Caramelised walnut and a pinch of sea salt in milk chocolate. Sweet and salty at once — and it works beautifully.',
-  uz: 'Karamellangan yong‘oq va bir chimdim dengiz tuzi sutli shokoladda. Bir vaqtda shirin va sho‘r — va bu juda mos.'},
+  ru: 'Карамелизованный грецкий орех и щепотка морской соли в молочном шоколаде. Соль делает сладость ярче.',
+  en: 'Caramelised walnut and a pinch of sea salt in milk chocolate. The salt makes the sweetness brighter.',
+  uz: 'Karamellangan yong‘oq va bir chimdim dengiz tuzi sutli shokoladda. Tuz shirinlikni yanada yorqin qiladi.'},
  {k: 'chamoq', name: 'Chamoq Mayiz', ui: '#f0a640', kick: 'Milk · Uzbekistan',
-  ru: 'Обжаренные семена и вяленый изюм в молочном шоколаде. Знакомый с детства вкус Узбекистана — теперь в шоколаде.',
-  en: 'Roasted seeds and sun-dried raisins in milk chocolate. A taste of Uzbekistan you know from childhood, now in chocolate.',
-  uz: 'Sutli shokoladdagi qovurilgan urug‘lar va mayiz. Bolalikdan tanish O‘zbekiston ta’mi — endi shokoladda.'},
+  ru: 'Обжаренные семена и вяленый изюм в молочном шоколаде. Вкус, знакомый каждому в Узбекистане.',
+  en: 'Roasted seeds and sun-dried raisins in milk chocolate. A taste everyone in Uzbekistan knows.',
+  uz: 'Sutli shokoladdagi qovurilgan urug‘lar va mayiz. O‘zbekistonda hammaga tanish ta’m.'},
  {k: 'pistachio', name: 'Pistachio Pate', ui: '#a8d86e', kick: 'Milk · Iran',
-  ru: 'Тонко перемолотая фисташковая паста в молочном шоколаде. Яркая и насыщенная — для тех, кто по-настоящему любит фисташку.',
-  en: 'Finely ground pistachio paste in milk chocolate. Bright and rich — for true pistachio lovers.',
-  uz: 'Sutli shokoladdagi mayin maydalangan pista pastasi. Yorqin va boy — pistani chin dildan sevuvchilar uchun.'}
+  ru: 'Тонко перемолотая фисташковая паста в молочном шоколаде. Яркий цвет и насыщенный вкус фисташки.',
+  en: 'Finely ground pistachio paste in milk chocolate. Bright colour and a full pistachio taste.',
+  uz: 'Sutli shokoladdagi mayin maydalangan pista pastasi. Yorqin rang va to‘liq pista ta’mi.'}
 ];
 const BOXC = {white: ['Белая', 'White', 'Oq'], black: ['Чёрная', 'Black', 'Qora'], red: ['Красная', 'Red', 'Qizil']};
 
