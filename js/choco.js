@@ -248,6 +248,11 @@ void main(){
     tc = vec3(.95, .915, .86)*(.5 + .58*wrap)*grain;
     tc += vec3(.42, .2, .09)*.42*smoothstep(.4, .05, v.g)*v.r;            /* light glows warm through the thin edges */
     tc += vec3(1., .97, .92)*(.38*spt + .12*pow(clamp(dot(Nt, Ht), 0., 1.), 9.));
+    if (TB.z > .5) {                                                       /* polished gold leaf: dark in the bevels, bright where it faces the light */
+     float env = smoothstep(-.5, .75, dot(Nt.xy, vec2(-.55, .75))*1.6 + (Nt.z - .8)*1.2);
+     tc = mix(vec3(.36, .22, .1), vec3(1., .82, .5), .3 + .7*env*(.55 + .45*dft))*(.94 + .06*n(f*vec2(.22, 3.)));
+     tc += vec3(1., .95, .82)*(1.35*spt + .22*pow(clamp(dot(Nt, Ht), 0., 1.), 10.));
+    }
     /* capillary front: rises from where the letters touch the chocolate and creeps in from their edges, unevenly */
     float af = .42*(1. - v.g) + .26*u.y + .22*n(u*vec2(16., 6.) + 3.1) + .1*n(u*vec2(55., 20.));
     float fz2 = ab*1.25 - af;
@@ -338,6 +343,7 @@ void main(){
  const uTR = gl.getUniformLocation(pr, 'TR'), uTA = gl.getUniformLocation(pr, 'TA'), uTB = gl.getUniformLocation(pr, 'TB');
  gl.uniform1i(gl.getUniformLocation(pr, 'TX'), 3);
  const tEl = document.querySelector('h1.big');
+ const tMat = tEl && tEl.dataset.mat === 'gold' ? 1 : 0;   /* title material: porcelain (default) or gold leaf */
  const tMode = !tEl ? 0 : /high-end/.test(location.pathname) ? 1 : /light-side/.test(location.pathname) ? 2 : 0;
  let tOn = false, tPad = 0, tW = 0, tH = 0, tT0 = 0, tLand = -1e9, tTex = null;
  const tBuild = () => {
@@ -361,7 +367,7 @@ void main(){
   const px = x.getImageData(0, 0, cw, ch).data, N = cw * ch, A = new Float32Array(N), B = new Float32Array(N), T2 = new Float32Array(N);
   for (let i = 0; i < N; i++) A[i] = px[i * 4 + 3] / 255;
   /* softened copy: three box blurs ≈ gaussian, about a stroke wide */
-  const rad = Math.max(2, Math.round(fs * k * .07));
+  const rad = Math.max(2, Math.round(fs * k * (parseFloat(cs.fontWeight) < 450 ? .03 : .07)));   /* thin letters: a tighter bevel keeps the hairlines */
   B.set(A);
   for (let pass = 0; pass < 3; pass++) {
    for (let y = 0; y < ch; y++) { let acc = 0; const o = y * cw;
@@ -666,7 +672,7 @@ void main(){
    if (r.bottom + tPad > -20 && r.top - tPad < innerHeight + 20) {
     gl.uniform4f(uTR, (cx - w / 2) * s, (innerHeight - cy - h / 2) * s, w * s, h * s);
     gl.uniform4f(uTA, tMode, lift, sink, flood);
-    gl.uniform4f(uTB, tLand > 0 ? (t - tLand) / 1000 : -1, fade, 0, 0);
+    gl.uniform4f(uTB, tLand > 0 ? (t - tLand) / 1000 : -1, fade, tMat, 0);
    } else gl.uniform4f(uTR, 0, 0, 0, 0);
   } else gl.uniform4f(uTR, 0, 0, 0, 0);
   gl.uniform4fv(uSR, sR); gl.uniform4fv(uSW, sW); gl.uniform4fv(uSX, sX); gl.uniform4fv(uSU, sU); gl.uniform1i(uSN, sn);
