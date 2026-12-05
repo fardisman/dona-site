@@ -1,0 +1,19 @@
+# Makes tools/promo/choco-promo.js from js/choco.js: the same shader, driven by a script timeline instead of scroll
+import sys, pathlib
+root = pathlib.Path(__file__).resolve().parents[2]
+s = (root / 'js/choco.js').read_text()
+def rep(a, b, n=1):
+    global s
+    c = s.count(a)
+    if c != n: sys.exit(f'patch: expected {n}x, found {c}x: {a[:60]}')
+    s = s.replace(a, b)
+rep("gl.uniform1f(uMF, logoEl ? Math.min(1, Math.max(0, sy / (VH * .65))) : 0);", "gl.uniform1f(uMF, logoEl ? (window.PROMO_MF || 0) : 0);")
+rep("flood = Math.min(1, Math.max(0, sy / (VH * .55)));", "flood = window.PROMO_FLOOD || 0;", 2)
+rep("tT0 = performance.now();", "tT0 = window.PROMO_TITLE_AT ?? performance.now();")
+rep("  if (tOn) {\n", "  if (tOn && t >= tT0) {\n")
+rep("lp0 = performance.now();", "lp0 = window.PROMO_LOGO_AT ?? performance.now();")
+rep("let scale = PHONE", "let scale = window.PROMO_SCALE || PHONE")
+rep("if (t - t0 > 2500) {", "if (false) {")
+rep("fast = PHONE ? (navigator.hardwareConcurrency || 4) > 2 : !small;", "fast = false;")
+(root / 'tools/promo/choco-promo.js').write_text(s)
+print('ok')

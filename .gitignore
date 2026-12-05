@@ -1,2 +1,3 @@
 .DS_Store
 node_modules
+tools/promo/choco-promo.js
