@@ -11,6 +11,7 @@ rep("gl.uniform1f(uMF, logoEl ? Math.min(1, Math.max(0, sy / (VH * .65))) : 0);"
 rep("flood = Math.min(1, Math.max(0, sy / (VH * .55)));", "flood = window.PROMO_FLOOD || 0;", 2)
 rep("tT0 = performance.now();", "tT0 = window.PROMO_TITLE_AT ?? performance.now();")
 rep("  if (tOn) {\n", "  if (tOn && t >= tT0) {\n")
+rep("const PHONE = innerWidth < 760;", "const PHONE = window.PROMO_DESKTOP ? false : innerWidth < 760;")
 rep("lp0 = performance.now();", "lp0 = window.PROMO_LOGO_AT ?? performance.now();")
 rep("let scale = PHONE", "let scale = window.PROMO_SCALE || PHONE")
 rep("if (t - t0 > 2500) {", "if (false) {")

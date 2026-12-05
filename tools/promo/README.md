@@ -4,8 +4,8 @@ The same chocolate shader as the site (`js/choco.js`, patched by `patch.py` to f
 recorded frame by frame in headless Chromium on a virtual clock.
 
 ```
-node tools/promo/render.js 540 720 dona-3x4.mp4       # Instagram feed 3:4 → 1080×1440
-node tools/promo/render.js 540 960 dona-stories.mp4   # Stories / Reels 9:16 → 1080×1920
+DPR=4 node tools/promo/render.js 540 675 dona-4x5-4k.mp4   # Instagram feed 4:5 → 2160×2700 (4K)
+DPR=4 node tools/promo/render.js 540 960 dona-9x16-4k.mp4  # Stories / Reels 9:16 → 2160×3840 (4K; DPR=2 gives 1080p)
 ```
 Timeline (seconds) is at the top of `render.js`: logo rises 0.3, melts 4.4–7.0, HIGH-END falls in at 7.0, ends 12.5.
 `tools/` is not deployed (`.vercelignore`).

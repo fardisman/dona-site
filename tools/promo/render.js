@@ -5,7 +5,7 @@ const { spawn, execSync } = require('child_process');
 const path = require('path');
 const [W, H, OUT, SEC = '12.5', FPS = '30', LIM] = process.argv.slice(2);
 const root = path.resolve(__dirname, '../..');
-const fps = +FPS, N = LIM ? +LIM : Math.round(+SEC * fps);
+const DPR = +(process.env.DPR || 2), fps = +FPS, N = LIM ? +LIM : Math.round(+SEC * fps);
 const WARM = 1.5, LOGO_AT = 0.3, TITLE_AT = 6.3, MELT = [4.2, 6.9];   // seconds of video; WARM: chocolate runs before the first frame
 const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 (async () => {
@@ -14,19 +14,19 @@ const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); retur
   const srv = spawn('python3', ['-m', 'http.server', String(port)], { cwd: root, stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 800));
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const page = await browser.newPage({ viewport: { width: +W, height: +H }, deviceScaleFactor: 2 });
+  const page = await browser.newPage({ viewport: { width: +W, height: +H }, deviceScaleFactor: DPR });
   page.on('console', m => { if (!/GPU stall/.test(m.text())) console.log('[page]', m.text()); });
-  await page.addInitScript(({ TA }) => {
+  await page.addInitScript(({ TA, LA, DPR }) => {
     let vt = 1000; const cbs = [];
     performance.now = () => vt;
     window.requestAnimationFrame = cb => { cbs.push(cb); return cbs.length; };
     window.__step = dt => { vt += dt; const l = cbs.splice(0); l.forEach(f => f(vt)); };
-    window.PROMO_TITLE_AT = 1000 + TA * 1000; window.PROMO_LOGO_AT = 1000 + LA * 1000; window.PROMO_SCALE = 2; window.PROMO_MF = 0;
-  }, { TA: WARM + TITLE_AT, LA: WARM + LOGO_AT });
+    window.PROMO_TITLE_AT = 1000 + TA * 1000; window.PROMO_LOGO_AT = 1000 + LA * 1000; window.PROMO_SCALE = DPR; window.PROMO_DESKTOP = true; window.PROMO_MF = 0;
+  }, { TA: WARM + TITLE_AT, LA: WARM + LOGO_AT, DPR });
   await page.goto(`http://localhost:${port}/tools/promo/high-end-promo.html`);
   await page.waitForFunction(() => document.documentElement.classList.contains('emboss') && document.querySelector('h1.tgl'), null, { timeout: 30000, polling: 200 });
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', OUT], { stdio: ['pipe', 'inherit', 'inherit'] });
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', DPR > 2 ? '14' : '16', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', OUT], { stdio: ['pipe', 'inherit', 'inherit'] });
   for (let i = 0; i < WARM * fps; i++) await page.evaluate(dt => window.__step(dt), 1000 / fps);
   const t0 = Date.now();
   for (let i = 0; i < N; i++) {
