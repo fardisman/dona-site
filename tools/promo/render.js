@@ -6,7 +6,7 @@ const path = require('path');
 const [W, H, OUT, SEC = '12.5', FPS = '30', LIM] = process.argv.slice(2);
 const root = path.resolve(__dirname, '../..');
 const fps = +FPS, N = LIM ? +LIM : Math.round(+SEC * fps);
-const WARM = 1.5, LOGO_AT = 0.3, TITLE_AT = 7.0, MELT = [4.4, 7.0];   // seconds of video; WARM: chocolate runs before the first frame
+const WARM = 1.5, LOGO_AT = 0.3, TITLE_AT = 6.3, MELT = [4.2, 6.9];   // seconds of video; WARM: chocolate runs before the first frame
 const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 (async () => {
   execSync('python3 ' + path.join(__dirname, 'patch.py'));
