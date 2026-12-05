@@ -17,3 +17,12 @@ node tools/promo/render-magnet.js 540 960 dona-magnet-stories.mp4
 ```
 Magnet candy (0–5 s) → one row of candies drops into the box (6–10 s) → 3D box turns 360° black → white → red (10.8–19.2 s).
 Timeline at the top of `render-magnet.js`; captions in `magnet-promo.html`. Music + magnet clicks are added with ffmpeg afterwards.
+
+## Teaser 2: candies under the chocolate → SOON
+```
+DPR=4 node tools/promo/render-soon.js 540 675 dona-soon-4x5-4k.mp4
+DPR=4 node tools/promo/render-soon.js 540 960 dona-soon-9x16-4k.mp4
+```
+Four round candies lift the chocolate (no foil shown) 0.4–3.7 s, sink, then SOON rises like the DONA logo (from 4.3 s).
+The SOON height map is built in the page from the text (Unbounded Light). Music: Epidemic Sound "Twisting" (Civet Cat),
+from 27.0 s so the beat drops as SOON comes up.

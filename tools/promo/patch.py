@@ -19,6 +19,10 @@ rep("fast = PHONE ? (navigator.hardwareConcurrency || 4) > 2 : !small;", "fast =
 # promo: headings imprint redrawn clean every frame (they fade by opacity; an 8-bit trail never fully clears); magnet candy runs one cycle from PROMO_MAG_T0
 rep("else if (hmDirty || since < 760 || (t | 0) % 6 === 0) headDraw();", "else headDraw();")
 rep("((t - t0) / per) % 1,", "Math.min(.9999, Math.max(0, (t - (window.PROMO_MAG_T0 ?? t0)) / per)),")
+# promo: another word in place of the DONA wordmark (height map + padding from the page), and candy bumps from a timeline
+rep("im.src = '/assets/logo-height.png?v=34';", "im.src = window.PROMO_LOGO_SRC || '/assets/logo-height.png?v=34';")
+rep("logoEl._px = 220 / 1800; logoEl._py = 220 / 296;", "logoEl._px = window.PROMO_PAD ? window.PROMO_PAD[0] : 220 / 1800; logoEl._py = window.PROMO_PAD ? window.PROMO_PAD[1] : 220 / 296;")
+rep("  gl.uniform4fv(uCB, cbA);", "  if (window.PROMO_CB) cn = window.PROMO_CB(cbA, cpA, scale, VH, t);\n  gl.uniform4fv(uCB, cbA);")
 # promo: the title fades in out of the air and falls slower and from closer, so it does not pop in cut by the frame
 rep("fade = Math.min(1, k / .35);", "fade = (q => q * q * (3 - 2 * q))(Math.min(1, k / 1.1));")
 rep("Math.min(1, k / 1.05); lift = 1 - fl * fl;", "Math.min(1, k / 1.7); lift = 1 - fl * fl;")
