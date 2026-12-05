@@ -23,6 +23,12 @@ rep("((t - t0) / per) % 1,", "Math.min(.9999, Math.max(0, (t - (window.PROMO_MAG
 rep("im.src = '/assets/logo-height.png?v=34';", "im.src = window.PROMO_LOGO_SRC || '/assets/logo-height.png?v=34';")
 rep("logoEl._px = 220 / 1800; logoEl._py = 220 / 296;", "logoEl._px = window.PROMO_PAD ? window.PROMO_PAD[0] : 220 / 1800; logoEl._py = window.PROMO_PAD ? window.PROMO_PAD[1] : 220 / 296;")
 rep("  gl.uniform4fv(uCB, cbA);", "  if (window.PROMO_CB) cn = window.PROMO_CB(cbA, cpA, scale, VH, t);\n  gl.uniform4fv(uCB, cbA);")
+# promo: a true sphere seen from above (CP.x = 2, CP.z = its height in relief units): shading over the whole dome, not only at the rim
+rep("  if (c.x < .5) { float d = length(q); hh = d < 1. ? sqrt(1. - d*d) : .32*exp(-(d - 1.)*7.); }",
+    "  if (c.x > 1.5) { float d = length(q); hh = d < 1. ? c.z*(sqrt(max(1. - .8*d*d, 0.)) - .4472) + .22 : .22*exp(-(d - 1.)*6.); }\n  else if (c.x < .5) { float d = length(q); hh = d < 1. ? sqrt(1. - d*d) : .32*exp(-(d - 1.)*7.); }")
+# promo: on top of a sphere the flow and the waves calm down, so the dome reads as one glossy ball
+rep("float calm = (1. - smoothstep(.3, .85, m) * .72) * (1. - .55*trl);", "float calm = (1. - smoothstep(.3, .85, m) * .72) * (1. - .55*trl); float sp = smoothstep(.9, 1.6, m);")
+rep("(h - hx)*calm + (m - mx)*A - wxx*AW, (h - hy)*calm + (m - my)*A - wyy*AW", "(h - hx)*calm*(1. - .9*sp) + (m - mx)*A - wxx*AW*(1. - sp), (h - hy)*calm*(1. - .9*sp) + (m - my)*A - wyy*AW*(1. - sp)")
 # promo: the title fades in out of the air and falls slower and from closer, so it does not pop in cut by the frame
 rep("fade = Math.min(1, k / .35);", "fade = (q => q * q * (3 - 2 * q))(Math.min(1, k / 1.1));")
 rep("Math.min(1, k / 1.05); lift = 1 - fl * fl;", "Math.min(1, k / 1.7); lift = 1 - fl * fl;")

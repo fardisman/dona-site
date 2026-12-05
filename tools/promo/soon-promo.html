@@ -61,6 +61,8 @@
  const ez = x => 1 - Math.pow(1 - x, 3), sm = x => x * x * (3 - 2 * x), cl = x => Math.min(1, Math.max(0, x));
  window.PROMO_CB = (cb, cp, s, VH, t) => {
   const T = (t - window.PROMO_START) / 1000, n = 4, d = innerWidth * .17, gap = innerWidth * .035, x0 = innerWidth / 2 - (n * d + (n - 1) * gap) / 2 + d / 2, y = VH / 2;
+  /* height that makes it a real sphere for this resolution (relief slope is scaled by the shader's px step) */
+  const PX = Math.max(1.5, VH * s / 520), K = (d / 2 * s) / (9.17 * PX) * (window.PROMO_SPH || 1);
   let k = 0;
   for (let i = 0; i < n; i++) {
    const a = TL.up + i * .14, b = TL.down + (n - 1 - i) * .1;
@@ -68,7 +70,7 @@
    const dn = sm(cl((T - b) / 1.1));
    const pv = up * (1 - dn) * (1 + .03 * Math.sin(T * 2.1 + i));
    if (pv <= 0) continue;
-   cb.set([(x0 + i * (d + gap)) * s, (VH - y) * s, d / 2 * s, d / 2 * s], k * 4); cp.set([0, pv, 0, 0], k * 4); k++;
+   cb.set([(x0 + i * (d + gap)) * s, (VH - y) * s, d / 2 * s, d / 2 * s], k * 4); cp.set([2, pv, K, 0], k * 4); k++;
   }
   return k;
  };
