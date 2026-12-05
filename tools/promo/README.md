@@ -9,3 +9,11 @@ node tools/promo/render.js 540 960 dona-stories.mp4   # Stories / Reels 9:16 →
 ```
 Timeline (seconds) is at the top of `render.js`: logo rises 0.3, melts 4.4–7.0, HIGH-END falls in at 7.0, ends 12.5.
 `tools/` is not deployed (`.vercelignore`).
+
+## Magnetic box promo
+```
+node tools/promo/render-magnet.js 540 720 dona-magnet-3x4.mp4
+node tools/promo/render-magnet.js 540 960 dona-magnet-stories.mp4
+```
+Magnet candy (0–5 s) → one row of candies drops into the box (6–10 s) → 3D box turns 360° black → white → red (10.8–19.2 s).
+Timeline at the top of `render-magnet.js`; captions in `magnet-promo.html`. Music + magnet clicks are added with ffmpeg afterwards.
