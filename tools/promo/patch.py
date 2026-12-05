@@ -29,6 +29,12 @@ rep("  if (c.x < .5) { float d = length(q); hh = d < 1. ? sqrt(1. - d*d) : .32*e
 # promo: on top of a sphere the flow and the waves calm down, so the dome reads as one glossy ball
 rep("float calm = (1. - smoothstep(.3, .85, m) * .72) * (1. - .55*trl);", "float calm = (1. - smoothstep(.3, .85, m) * .72) * (1. - .55*trl); float sp = smoothstep(.9, 1.6, m);")
 rep("(h - hx)*calm + (m - mx)*A - wxx*AW, (h - hy)*calm + (m - my)*A - wyy*AW", "(h - hx)*calm*(1. - .9*sp) + (m - mx)*A - wxx*AW*(1. - sp), (h - hy)*calm*(1. - .9*sp) + (m - my)*A - wyy*AW*(1. - sp)")
+# promo (4K): the wave texture is coarse; read it with a smooth cubic B-spline so its slopes have no steps at high resolution
+rep("float wav(vec2 fc){ return texture(WV, fc/R).r; }",
+    "vec4 wvs(vec2 fc){ vec2 p = fc/R*WZ - .5, i = floor(p), f = p - i, f2 = f*f, f3 = f2*f;\n vec2 w0 = (1. - 3.*f + 3.*f2 - f3)/6., w1 = (4. - 6.*f2 + 3.*f3)/6., w2 = (1. + 3.*f + 3.*f2 - 3.*f3)/6., w3 = f3/6.;\n vec2 g0 = w0 + w1, g1 = w2 + w3, h0 = (i - 1. + w1/g0 + .5)/WZ, h1 = (i + 1. + w3/g1 + .5)/WZ;\n return g0.y*(g0.x*texture(WV, h0) + g1.x*texture(WV, vec2(h1.x, h0.y))) + g1.y*(g0.x*texture(WV, vec2(h0.x, h1.y)) + g1.x*texture(WV, h1)); }\nfloat wav(vec2 fc){ return wvs(fc).r; }")
+rep("vec4 w0 = texture(WV, fw/R); wh = w0.r; trl = w0.a;", "vec4 w0 = wvs(fw); wh = w0.r; trl = w0.a;")
+# promo (4K): at a sphere's steep rim the flow was bent so hard that the pattern tore into streaks; cap the bend
+rep("   float k0 = 1.;\n", "   float k0 = 1.; { vec2 gg = vec2(gx, gy); gg *= min(1., .35/max(length(gg), 1e-4)); gx = gg.x; gy = gg.y; }\n")
 # promo: the title fades in out of the air and falls slower and from closer, so it does not pop in cut by the frame
 rep("fade = Math.min(1, k / .35);", "fade = (q => q * q * (3 - 2 * q))(Math.min(1, k / 1.1));")
 rep("Math.min(1, k / 1.05); lift = 1 - fl * fl;", "Math.min(1, k / 1.7); lift = 1 - fl * fl;")
