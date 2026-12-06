@@ -31,12 +31,13 @@ Four round candies lift the chocolate (no foil shown) 0.4–3.7 s, sink, then SO
 The SOON height map is built in the page from the text (Unbounded Light). Music: Epidemic Sound "Twisting" (Civet Cat),
 from 27.0 s so the beat drops as SOON comes up.
 
-## Teaser: magnet → SWEET PHYSICS
+## Teaser: magnet ring → SWEET PHYSICS
 ```
-SCENE=magnet DPR=4 node tools/promo/render-soon.js 540 675 dona-magnet-teaser-4x5-4k.mp4 11
-SCENE=magnet DPR=4 node tools/promo/render-soon.js 540 960 dona-magnet-teaser-9x16-4k.mp4 11
+SCENE=magnet DPR=4 node tools/promo/render-soon.js 540 675 dona-magnet-teaser-4x5-4k.mp4 12
+SCENE=magnet DPR=4 node tools/promo/render-soon.js 540 960 dona-magnet-teaser-9x16-4k.mp4 12
 ```
-The chocolate opens a magnetic field (0.6–2.4 s), a copper ring warms up in it, the gold candy (Chamoq Mayiz) falls and
-lands at 4.0 s with a copper flash; SWEET PHYSICS rises from 5.0 s (on the beat at ~6 s). Timeline in `render-soon.js`
-(scene `magnet`) and `magnet-teaser.html`. Music: Epidemic Sound "Not from Here" (Dye O) from 68.05 s, so the drop hits
-the landing; `assets/snd-magnet.mp3` click delayed to 3.96 s.
+No dark field: a copper magnet ring glows in the chocolate at the centre (0.3 s on), the gold candy (Chamoq Mayiz)
+settles into it and lands at 4.0 s with a copper flash, the chocolate closes over it (5.2–6.7 s), and SWEET PHYSICS in
+copper (the HIGH-END title material, hence "high-end" in the page name) lands at 8.0 s. Timeline in `render-soon.js`
+(scene `magnet`) and `magnet-high-end-teaser.html`. Music: Epidemic Sound "Not from Here" (Dye O) from 68.05 s, so the
+drop hits the landing and the next bar the title; `assets/snd-magnet.mp3` click delayed to 3.96 s.

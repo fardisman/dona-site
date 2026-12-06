@@ -6,7 +6,7 @@ const path = require('path');
 const [W, H, OUT, SEC = '12', FPS = '30', LIM] = process.argv.slice(2);
 const root = path.resolve(__dirname, '../..');
 const DPR = +(process.env.DPR || 2), fps = +FPS, N = LIM ? +LIM : Math.round(+SEC * fps);
-const SC = { soon: ['soon-promo.html', 4.3, 999, { up: .4, down: 3.7 }], set: ['ls-set-promo.html', 5.2, 999, { up: .4, down: 4.4 }], moon: ['light-side-promo.html', 999, 5.6, { up: .3, down: 4.0 }], magnet: ['magnet-teaser.html', +(process.env.WORD_AT || 5.0), 999, { open: .6, openD: 1.8, land: 4.0 }] }[process.env.SCENE || 'soon'];
+const SC = { soon: ['soon-promo.html', 4.3, 999, { up: .4, down: 3.7 }], set: ['ls-set-promo.html', 5.2, 999, { up: .4, down: 4.4 }], moon: ['light-side-promo.html', 999, 5.6, { up: .3, down: 4.0 }], magnet: ['magnet-high-end-teaser.html', 999, +(process.env.TITLE_AT || 6.3), { ring: .3, fall: 1.8, land: 4.0, flood: 5.2 }] }[process.env.SCENE || 'soon'];
 const WARM = 1.5, PAGE = SC[0], LOGO_AT = SC[1], TITLE_AT = SC[2], MELT = [999, 1000], TL = SC[3];   // seconds of video; WARM: chocolate runs before the first frame
 const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 (async () => {

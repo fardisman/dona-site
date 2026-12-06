@@ -47,5 +47,22 @@ rep("gl.uniform4f(uMX, FR, alpha, p >= .32 ? (p - .32) * per / 1000 : -1, lift);
 rep("if (X.y < 0. && MX.x > 1.) sp *= MX.y;", "if (X.y < 0.) sp *= MX.y;")
 rep("uniform vec4 MX;", "uniform float MGL; uniform vec4 MX;")
 rep("  fs += gold*.12*exp(-rr*rr*9.);", "  { vec3 cu = vec3(.96, .5, .27); float RG = .5; fs += cu*MGL*(.5*exp(-sq((rr - RG)/.028)) + .14*exp(-sq((rr - RG)/.11)));\n    if (MX.z >= 0.) fs += cu*1.4*MGL*exp(-sq((rr - RG)/(.035 + .05*MX.z)))*exp(-MX.z*2.2); }\n  fs += gold*.12*exp(-rr*rr*9.);")
+# promo (magnet teaser v2): no dark field, only a glowing copper ring in the chocolate (NOF); the page drives the ring size,
+# presence, and how far the chocolate has closed over the candy (visible radius)
+rep("uniform float MGL;", "uniform float MGL; uniform float NOF;")
+rep("  cc = mix(cc, fs, inside);\n", """  if (NOF > .5) {
+   vec3 cu = vec3(.96, .5, .27); float rp = length(dv)/MX.x;
+   float g = MGL*(.85*exp(-sq((rp - 1.)/.04)) + .22*exp(-sq((rp - 1.)/.22)));
+   if (MX.z >= 0.) g += 1.5*MGL*exp(-sq((rp - 1.)/(.05 + .1*MX.z)))*exp(-MX.z*2.)*step(0., MX.z);
+   cc = cc*(1. - .3*MGL*exp(-sq((rp - 1.)/.1))) + cu*g;
+   float sh2 = length((dv - vec2(1., -1.)*hs.x*(.06 + .5*MX.w))/(hs.x*(1. + .45*MX.w)));
+   cc *= 1. - (.55 - .3*MX.w)*MX.y*min(1., W.x)*smoothstep(1.05, .55, sh2);
+  } else {
+  cc = mix(cc, fs, inside);
+""")
+rep("/* its shadow on the field */\n", "/* its shadow on the field */\n  }\n")
+rep("const cr = p < .14 ? eo(p / .14) : p < .86 ? 1 : 1 - sm(.86, 1, p);", "const cr = window.PROMO_MAGCR ? window.PROMO_MAGCR(t) : p < .14 ? eo(p / .14) : p < .86 ? 1 : 1 - sm(.86, 1, p);")
+rep("const s = scale, cx = (r.left + w / 2) * s, cy = (VH - r.top - r.height / 2) * s, FR = w * .5 * 1.75 * s * cr, i4 = sn * 4;", "const s = scale, cx = (r.left + w / 2) * s, cy = (VH - r.top - r.height / 2) * s, FR = w * .5 * 1.75 * s * (window.PROMO_FRK ? window.PROMO_FRK * Math.max(cr, .001) : cr), i4 = sn * 4;")
+rep("sW.set([2, 1, 0, FR], i4);", "sW.set([window.PROMO_MAGVR ? window.PROMO_MAGVR(t) : 2, 1, 0, FR], i4); gl.uniform1f(gl.getUniformLocation(pr, 'NOF'), window.PROMO_FRK ? 1 : 0);")
 (root / 'tools/promo/choco-promo.js').write_text(s)
 print('ok')
