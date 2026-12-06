@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DONA promo render: magnet ring, SWEET PHYSICS</title>
+<link rel="stylesheet" href="/css/site.css">
+<script>try{if(document.createElement("canvas").getContext("webgl2"))document.documentElement.classList.add("pre-choco")}catch(e){}</script>
+<style>
+ /* "high-end" in the file name gives the copper title */
+ html,body{overflow:hidden;background:#1e0e06;margin:0}
+ .has-choco .ttlhero,.ttlhero{position:fixed;inset:0;height:100vh;min-height:0;padding:0;margin:0;display:block}
+ .ttlhero .stage,.has-choco .ttlhero .stage{position:absolute;inset:0;height:100vh;display:grid;place-items:center;padding:0}
+ .has-choco h1.big.he-title,h1.big.he-title{font-size:var(--fs,9vw)!important;letter-spacing:.08em!important;margin-right:-.08em!important;white-space:nowrap}
+ .magnet{position:absolute!important;left:50%;top:50vh;width:var(--mw,30vw)!important;height:var(--mw,30vw)!important;aspect-ratio:auto!important;padding:0!important;margin:0;transform:translate(-50%,-50%);animation:none!important}
+ .scrollhint{display:none!important}
+</style>
+</head>
+<body>
+<main>
+ <div class="magnet"><img src="/media/topx-chamoq.webp?v=1" alt=""></div>
+ <section class="ttlhero"><div class="stage"><h1 class="big he-title" data-mat="copper" data-thin=".024">SWEET PHYSICS</h1></div></section>
+</main>
+<script>
+(function () {
+ /* a copper magnet ring glows in the chocolate; the gold candy settles into it on the beat; the chocolate closes over it */
+ const TL = window.PROMO_TL, cl = x => Math.min(1, Math.max(0, x)), sm = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+ const T = t => (t - window.PROMO_START) / 1000;
+ window.PROMO_FRK = .55;   /* ring radius: a little wider than the candy */
+ window.PROMO_MAGP = t => { const s = T(t);
+  if (s < TL.fall) return 0;
+  if (s < TL.land) { const u = cl((s - TL.fall) / (TL.land - TL.fall)), e = u * u * (3 - 2 * u); return .16 + .16 * Math.sqrt(e); }
+  return .32 + .3 * cl((s - TL.land) / 10); };
+ window.PROMO_MAGTAU = t => { const s = T(t); return s >= TL.land ? s - TL.land : -1; };
+ window.PROMO_MAGCR = t => { const s = T(t); return sm(TL.ring, TL.ring + 1.5, s) * (1 - sm(TL.flood + .4, TL.flood + 2, s)); };
+ window.PROMO_MGL = t => { const s = T(t); return (.55 * sm(TL.ring, TL.ring + 1.7, s) + .45 * sm(TL.land - .05, TL.land + .2, s)) * (1 - sm(TL.flood, TL.flood + 1.5, s)); };
+ /* the title glows on the beat: a flash with the click as it lands (8.0 s), then it keeps burning and pulses on every beat */
+ window.PROMO_TGL = t => { const s = T(t), L = TL.title; if (s < L - .05) return 0;
+  const b = s - L, ph = b - Math.floor(b / .5) * .5;
+  return sm(L - .05, L + .03, s) * (.32 + 1.6 * Math.exp(-b * 2.2) + .35 * Math.exp(-ph * 7)); };
+ window.PROMO_MAGVR = t => { const s = T(t); if (s < TL.flood) return 2; const u = cl((s - TL.flood) / 1.5); return 1.08 * (1 - u * u * (3 - 2 * u)); };
+})();
+</script>
+<script src="/tools/promo/choco-promo.js"></script>
+</body>
+</html>

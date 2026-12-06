@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DONA promo render: magnetic box</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600&family=Onest:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/site.css">
+<script>try{if(document.createElement("canvas").getContext("webgl2"))document.documentElement.classList.add("pre-choco")}catch(e){}</script>
+<style>
+ /* promo frame: every scene is fixed in the frame and driven by PROMO_FRAME(t) on the render's virtual clock */
+ *,*::before,*::after{animation:none!important;transition:none!important}
+ html,body{overflow:hidden;background:#1e0e06;margin:0}
+ main{position:fixed;inset:0}
+ .cap{position:absolute;left:0;right:0;top:11vh;text-align:center;padding:0 6vw;opacity:0}
+ .cap h2{margin:0;font-size:8.2vw;line-height:1.08;letter-spacing:-.02em}
+ .cap p{margin:2.2vh 0 0;font:300 5.2vw/1.35 Onest,system-ui,sans-serif;color:rgba(240,220,198,.86);text-shadow:0 1px 12px rgba(30,12,4,.8)}
+ .magnet{position:absolute!important;left:50%;top:58vh;width:62vw!important;margin:0;transform:translate(-50%,-50%)}
+ #bld{position:absolute;left:50%;top:58vh;width:80vw;transform:translate(-50%,-50%);opacity:0}
+ #bld .boxlid{padding:3.2vw 4vw}
+ #bld .boxlid p{font-size:2.1vw}
+ #bld .hbox .grid{gap:3.2vw}
+ #bld .slot img{inset:-4%;width:108%;height:108%}
+ .mv{position:absolute;left:0;right:0;top:24vh;bottom:4vh;opacity:0}
+ .mv model-viewer{position:absolute;inset:0;width:100%;height:100%;background:transparent;--poster-color:transparent;opacity:0}
+ .colname{position:relative;height:7vw}
+ .colname span{position:absolute;left:0;right:0;opacity:0}
+</style>
+</head>
+<body>
+<main>
+ <div class="cap" id="capA"><h2>Коробка на магнитах.</h2><p>Ни одна конфета не сдвинется.</p></div>
+ <div class="magnet"><img src="/media/topx-chamoq.webp?v=1" alt=""></div>
+
+ <div class="cap" id="capB"><h2>Каждая — на своём месте.</h2></div>
+ <div id="bld">
+  <div class="boxlid black"><div class="lm" role="img" aria-label="DONA"></div><p>MOMENTS TO SHARE<br>FLAVORS TO REMEMBER</p></div>
+  <div class="hbox black"><div class="grid" id="grid"></div></div>
+ </div>
+
+ <div class="cap" id="capC"><h2>Три цвета.</h2><p class="colname"><span>Чёрная</span><span>Белая</span><span>Красная</span></p></div>
+ <div class="mv" id="mvw">
+  <model-viewer data-c="black" src="/models/box-black.glb" loading="eager" reveal="auto" interaction-prompt="none" shadow-intensity="1" exposure="1.05" camera-orbit="30deg 62deg auto" disable-zoom></model-viewer>
+  <model-viewer data-c="white" src="/models/box-white.glb" loading="eager" reveal="auto" interaction-prompt="none" shadow-intensity="1" exposure="1.05" camera-orbit="30deg 62deg auto" disable-zoom></model-viewer>
+  <model-viewer data-c="red" src="/models/box-red.glb" loading="eager" reveal="auto" interaction-prompt="none" shadow-intensity="1" exposure="1.05" camera-orbit="30deg 62deg auto" disable-zoom></model-viewer>
+ </div>
+</main>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+<script src="/tools/promo/choco-promo.js"></script>
+<script>
+(function () {
+ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+ const cl = x => Math.min(1, Math.max(0, x)), sm = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+ const eo = x => 1 - Math.pow(1 - cl(x), 3);
+ /* in at a..a+d, out at b..b+d; returns 0..1 */
+ const io = (t, a, b, d) => sm(a, a + d, t) * (1 - sm(b, b + d, t));
+ const TL = window.PROMO_TL;
+ const grid = $('#grid');
+ grid.innerHTML = Array.from({ length: 12 }, () => '<div class="slot"></div>').join('');
+ const slots = $$('#grid .slot');
+ TL.drops.forEach((d, i) => { slots[i].classList.add('full'); slots[i].insertAdjacentHTML('beforeend', `<img src="/media/top-${d.k}.webp?v=30" alt="" style="opacity:0">`); });
+ const mvs = $$('model-viewer'), names = $$('.colname span');
+ const cap = (el, v, dy) => { el.style.opacity = v.toFixed(3); el.style.transform = `translateY(${dy.toFixed(2)}vh)`; };
+ window.PROMO_FRAME = t => {
+  /* scene A: magnet */
+  const a = io(t, .2, TL.aOut, .8); cap($('#capA'), a, (1 - sm(.2, 1, t)) * 2 - sm(TL.aOut, TL.aOut + .8, t) * 3);
+  $('#capA p').style.opacity = sm(.9, 1.7, t).toFixed(3);
+  /* scene B: one row of candies drops into the box */
+  const b = io(t, TL.bIn, TL.bOut, .9); cap($('#capB'), b, (1 - sm(TL.bIn, TL.bIn + .9, t)) * 2 - sm(TL.bOut, TL.bOut + .9, t) * 3);
+  const bi = sm(TL.bIn + .2, TL.bIn + 1.2, t), bo = sm(TL.bOut, TL.bOut + 1, t);
+  const B = $('#bld'); B.style.opacity = (bi * (1 - bo)).toFixed(3);
+  B.style.transform = `translate(-50%,-50%) translateY(${((1 - bi) * 5 - bo * 2).toFixed(2)}vh) scale(${(1 - .12 * bo).toFixed(4)})`;
+  TL.drops.forEach((d, i) => { const im = slots[i].querySelector('img'), u = cl((t - d.t) / .55), e = 1 - Math.pow(1 - u, 4);
+   im.style.opacity = (t < d.t ? 0 : e).toFixed(3); im.style.transform = `translateY(${(-60 * (1 - e)).toFixed(2)}%) scale(${(1 + .3 * (1 - e)).toFixed(4)})`; });
+  /* scene C: the 3D box turns all the way round and changes colour */
+  const c = sm(TL.cIn, TL.cIn + 1.2, t); cap($('#capC'), sm(TL.cIn + .4, TL.cIn + 1.3, t), (1 - sm(TL.cIn + .4, TL.cIn + 1.3, t)) * 2);
+  const mw = $('#mvw'); mw.style.opacity = c.toFixed(3); mw.style.transform = `translateY(${((1 - c) * 4).toFixed(2)}vh) scale(${(.9 + .1 * eo((t - TL.cIn) / 1.4)).toFixed(4)})`;
+  const k1 = sm(TL.col[0], TL.col[0] + .9, t), k2 = sm(TL.col[1], TL.col[1] + .9, t);
+  const w = [1 - k1, k1 * (1 - k2), k2];
+  /* the next colour fades in over the previous one, which stays solid underneath (no see-through box mid-fade) */
+  const ov = [k1 < 1 ? 1 : 0, k2 < 1 ? k1 : 0, k2];
+  mvs.forEach((m, i) => { m.style.opacity = ov[i].toFixed(3); });
+  names.forEach((n, i) => { n.style.opacity = w[i].toFixed(3); });
+  const u = cl((t - TL.cIn) / (TL.end - TL.cIn)), th = 30 + 360 * (u * u * (3 - 2 * u) * .35 + u * .65);
+  if (t >= TL.cIn - .5) mvs.forEach(m => { m.cameraOrbit = `${th.toFixed(2)}deg 62deg auto`; m.jumpCameraToGoal && m.jumpCameraToGoal(); });
+  /* the magnet candy leaves the frame once its cycle is over (the shader only draws it while it is on screen) */
+  $('.magnet').style.transform = t > TL.aOut + 1.6 ? 'translate(-50%,-50%) translateY(200vh)' : 'translate(-50%,-50%)';
+ };
+})();
+</script>
+</body>
+</html>

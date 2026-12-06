@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DONA promo render: SOON</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/site.css">
+<script>try{if(document.createElement("canvas").getContext("webgl2"))document.documentElement.classList.add("pre-choco")}catch(e){}</script>
+<style>
+ html,body{overflow:hidden;background:#1e0e06;margin:0}
+ .has-choco .hero,.hero{position:fixed;inset:0;height:100vh;min-height:0;padding:0;margin:0;display:block}
+ .hero .stage{position:absolute;inset:0;display:grid;place-items:center}
+ .hero h1{margin:0}
+ .hero h1 img{width:70vw!important;opacity:0!important}
+ .scrollhint{display:none!important}
+</style>
+</head>
+<body>
+<main>
+ <section class="hero"><div class="stage"><h1><img id="word" alt="SOON"></h1></div></section>
+</main>
+<script>
+(async function () {
+ /* SOON as a rounded relief, built the way the DONA wordmark's height map is: letters inflated from their outline,
+    with a soft skirt of chocolate around them. Encoded like logo-height.png: 16-bit height, hi byte in R, lo byte in G */
+ const WORD = 'SOON', FS = 300, LS = .32;
+ await document.fonts.load(`300 ${FS}px Unbounded`);
+ const m = document.createElement('canvas').getContext('2d'); m.font = `300 ${FS}px Unbounded`; if ('letterSpacing' in m) m.letterSpacing = FS * LS + 'px';
+ const mt = m.measureText(WORD), TW = Math.ceil(mt.width - FS * LS), asc = mt.actualBoundingBoxAscent, dsc = mt.actualBoundingBoxDescent, TH = Math.ceil(asc + dsc);
+ const PADX = Math.round(TW * 220 / 1800), PADY = Math.round(TH * .75), CW = TW + 2 * PADX, CH = TH + 2 * PADY;
+ const c = document.createElement('canvas'); c.width = CW; c.height = CH; const x = c.getContext('2d');
+ x.font = m.font; if ('letterSpacing' in x) x.letterSpacing = FS * LS + 'px'; x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
+ x.fillText(WORD, PADX - mt.actualBoundingBoxLeft, PADY + asc);
+ const A = x.getImageData(0, 0, CW, CH).data, N = CW * CH, din = new Float32Array(N), dout = new Float32Array(N), al = new Float32Array(N);
+ for (let i = 0; i < N; i++) { al[i] = A[i * 4 + 3] / 255; din[i] = al[i] > .5 ? 1e9 : 0; dout[i] = al[i] > .5 ? 0 : 1e9; }
+ const sub = i => al[i] - .5;   /* sub-pixel position of the outline from the anti-aliased coverage */
+ const edt = d => { const D = Math.SQRT2;
+  for (let y = 0; y < CH; y++) for (let xx = 0; xx < CW; xx++) { const i = y * CW + xx; let v = d[i]; if (!v) continue;
+   if (xx > 0) v = Math.min(v, d[i - 1] + 1); if (y > 0) { v = Math.min(v, d[i - CW] + 1); if (xx > 0) v = Math.min(v, d[i - CW - 1] + D); if (xx < CW - 1) v = Math.min(v, d[i - CW + 1] + D); } d[i] = v; }
+  for (let y = CH - 1; y >= 0; y--) for (let xx = CW - 1; xx >= 0; xx--) { const i = y * CW + xx; let v = d[i]; if (!v) continue;
+   if (xx < CW - 1) v = Math.min(v, d[i + 1] + 1); if (y < CH - 1) { v = Math.min(v, d[i + CW] + 1); if (xx < CW - 1) v = Math.min(v, d[i + CW + 1] + D); if (xx > 0) v = Math.min(v, d[i + CW - 1] + D); } d[i] = v; } };
+ edt(din); edt(dout);
+ let R = 0; for (let i = 0; i < N; i++) R = Math.max(R, din[i]);
+ const out = x.createImageData(CW, CH), H = new Float32Array(N);
+ for (let i = 0; i < N; i++) {
+  const di = Math.max(0, din[i] - .5 + sub(i)), dO = Math.max(0, dout[i] - .5 - sub(i)), u = Math.min(1, di / R), core = .3 + .7 * Math.sqrt(1 - (1 - u) * (1 - u)), skirt = .3 * Math.exp(-dO / (R * 2.2));
+  H[i] = al[i] > .5 ? core : skirt; }
+ const r = Math.max(3, Math.round(R * .35));
+ /* soften the step at the outline */
+ const B = new Float32Array(N), T2 = new Float32Array(N);
+ /* two separable box passes ≈ gaussian */
+ const box = (src, dst, horiz) => { for (let a = 0; a < (horiz ? CH : CW); a++) { let acc = 0, n = 0; const L = horiz ? CW : CH, at = k => horiz ? a * CW + k : k * CW + a;
+   for (let k = 0; k < Math.min(r, L); k++) { acc += src[at(k)]; n++; }
+   for (let k = 0; k < L; k++) { if (k + r < L) { acc += src[at(k + r)]; n++; } if (k - r - 1 >= 0) { acc -= src[at(k - r - 1)]; n--; } dst[at(k)] = acc / n; } } };
+ box(H, T2, true); box(T2, B, false); box(B, T2, true); box(T2, B, false);
+ for (let i = 0; i < N; i++) { const v = Math.round(Math.min(1, B[i]) * 65535); out.data[i * 4] = v >> 8; out.data[i * 4 + 1] = v & 255; out.data[i * 4 + 2] = 0; out.data[i * 4 + 3] = 255; }
+ x.putImageData(out, 0, 0);
+ window.PROMO_LOGO_SRC = c.toDataURL('image/png'); window.PROMO_PAD = [PADX / TW, PADY / TH];
+ const lay = document.createElement('canvas'); lay.width = TW; lay.height = TH;   /* the layout box: the word without padding */
+ document.getElementById('word').src = lay.toDataURL();
+ await new Promise(r => document.getElementById('word').complete ? r() : document.getElementById('word').onload = r);
+ /* four HIGH-END candies under the chocolate: only their round shapes lift it, nothing breaks through */
+ const TL = window.PROMO_TL;
+ const ez = x => 1 - Math.pow(1 - x, 3), sm = x => x * x * (3 - 2 * x), cl = x => Math.min(1, Math.max(0, x));
+ window.PROMO_CB = (cb, cp, s, VH, t) => {
+  const T = (t - window.PROMO_START) / 1000, n = 4, d = innerWidth * .17, gap = innerWidth * .035, x0 = innerWidth / 2 - (n * d + (n - 1) * gap) / 2 + d / 2, y = VH / 2;
+  /* height that makes it a real sphere for this resolution (relief slope is scaled by the shader's px step) */
+  const PX = Math.max(1.5, VH * s / 520), K = (d / 2 * s) / (9.17 * PX) * (window.PROMO_SPH || 1);
+  let k = 0;
+  for (let i = 0; i < n; i++) {
+   const a = TL.up + i * .14, b = TL.down + (n - 1 - i) * .1;
+   const up = T < a ? 0 : T < a + 1.2 ? ez((T - a) / 1.2) * (1 + .12 * Math.sin(Math.PI * cl((T - a) / 1.2))) : 1;
+   const dn = sm(cl((T - b) / 1.1));
+   const pv = up * (1 - dn) * (1 + .03 * Math.sin(T * 2.1 + i));
+   if (pv <= 0) continue;
+   cb.set([(x0 + i * (d + gap)) * s, (VH - y) * s, d / 2 * s, d / 2 * s], k * 4); cp.set([2, pv, K, 0], k * 4); k++;
+  }
+  return k;
+ };
+ const sc = document.createElement('script'); sc.src = '/tools/promo/choco-promo.js'; document.body.appendChild(sc);
+})();
+</script>
+</body>
+</html>
