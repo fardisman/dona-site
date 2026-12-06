@@ -35,6 +35,8 @@ rep("float wav(vec2 fc){ return texture(WV, fc/R).r; }",
 rep("vec4 w0 = texture(WV, fw/R); wh = w0.r; trl = w0.a;", "vec4 w0 = wvs(fw); wh = w0.r; trl = w0.a;")
 # promo (4K): at a sphere's steep rim the flow was bent so hard that the pattern tore into streaks; cap the bend
 rep("   float k0 = 1.;\n", "   float k0 = 1.; { vec2 gg = vec2(gx, gy); gg *= min(1., .35/max(length(gg), 1e-4)); gx = gg.x; gy = gg.y; }\n")
+# promo: rounded-box candies with real height (CP.x = 3 + corner roundness, CP.z = height): square pralines, round discs, bars
+rep("  if (c.x > 1.5) { float d = length(q);", "  if (c.x > 2.5) { float r = c.x - 3.; vec2 q2 = abs(q) - (1. - r); float sd = length(max(q2, 0.)) + min(max(q2.x, q2.y), 0.) - r; float tt = clamp(-sd/.6, 0., 1.);\n         hh = sd < 0. ? c.z*(sqrt(max(1. - .8*(1. - tt)*(1. - tt), 0.)) - .4472) + .22 : .22*exp(-sd*8.); }\n  else if (c.x > 1.5) { float d = length(q);")
 # promo: the title fades in out of the air and falls slower and from closer, so it does not pop in cut by the frame
 rep("fade = Math.min(1, k / .35);", "fade = (q => q * q * (3 - 2 * q))(Math.min(1, k / 1.1));")
 rep("Math.min(1, k / 1.05); lift = 1 - fl * fl;", "Math.min(1, k / 1.7); lift = 1 - fl * fl;")

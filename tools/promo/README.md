@@ -22,6 +22,10 @@ Timeline at the top of `render-magnet.js`; captions in `magnet-promo.html`. Musi
 ```
 DPR=4 node tools/promo/render-soon.js 540 675 dona-soon-4x5-4k.mp4
 DPR=4 node tools/promo/render-soon.js 540 960 dona-soon-9x16-4k.mp4
+
+# LIGHT SIDE teasers (same renderer, SCENE picks the page)
+SCENE=moon DPR=4 node tools/promo/render-soon.js 540 675 dona-ls-title-4x5-4k.mp4   # moon sphere -> glass title
+SCENE=set  DPR=4 node tools/promo/render-soon.js 540 675 dona-ls-set-4x5-4k.mp4     # 17 silhouettes -> "17"
 ```
 Four round candies lift the chocolate (no foil shown) 0.4–3.7 s, sink, then SOON rises like the DONA logo (from 4.3 s).
 The SOON height map is built in the page from the text (Unbounded Light). Music: Epidemic Sound "Twisting" (Civet Cat),

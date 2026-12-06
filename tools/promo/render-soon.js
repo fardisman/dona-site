@@ -6,7 +6,8 @@ const path = require('path');
 const [W, H, OUT, SEC = '12', FPS = '30', LIM] = process.argv.slice(2);
 const root = path.resolve(__dirname, '../..');
 const DPR = +(process.env.DPR || 2), fps = +FPS, N = LIM ? +LIM : Math.round(+SEC * fps);
-const WARM = 1.5, LOGO_AT = 4.3, TITLE_AT = 999, MELT = [999, 1000], TL = { up: .4, down: 3.7 };   // seconds of video; WARM: chocolate runs before the first frame
+const SC = { soon: ['soon-promo.html', 4.3, 999, { up: .4, down: 3.7 }], set: ['ls-set-promo.html', 5.2, 999, { up: .4, down: 4.4 }], moon: ['light-side-promo.html', 999, 5.6, { up: .3, down: 4.0 }] }[process.env.SCENE || 'soon'];
+const WARM = 1.5, PAGE = SC[0], LOGO_AT = SC[1], TITLE_AT = SC[2], MELT = [999, 1000], TL = SC[3];   // seconds of video; WARM: chocolate runs before the first frame
 const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 (async () => {
   execSync('python3 ' + path.join(__dirname, 'patch.py'));
@@ -23,8 +24,8 @@ const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); retur
     window.__step = dt => { vt += dt; const l = cbs.splice(0); l.forEach(f => f(vt)); };
     window.PROMO_TITLE_AT = 1000 + TA * 1000; window.PROMO_LOGO_AT = 1000 + LA * 1000; window.PROMO_SCALE = DPR; window.PROMO_DESKTOP = true; window.PROMO_MF = 0; window.PROMO_TL = TL; window.PROMO_START = 1000 + WARM * 1000;
   }, { TA: WARM + TITLE_AT, LA: WARM + LOGO_AT, DPR, TL, WARM });
-  await page.goto(`http://localhost:${port}/tools/promo/soon-promo.html`);
-  await page.waitForFunction(() => document.documentElement.classList.contains('emboss'), null, { timeout: 30000, polling: 200 });
+  await page.goto(`http://localhost:${port}/tools/promo/${PAGE}`);
+  await page.waitForFunction(() => (!document.querySelector('.hero h1 img') || document.documentElement.classList.contains('emboss')) && (!document.querySelector('h1.big') || document.querySelector('h1.tgl')), null, { timeout: 30000, polling: 200 });
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',
     '-c:v', 'libx264', '-preset', 'slow', '-crf', DPR > 2 ? '14' : '16', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', OUT], { stdio: ['pipe', 'inherit', 'inherit'] });
   for (let i = 0; i < WARM * fps; i++) await page.evaluate(dt => window.__step(dt), 1000 / fps);
