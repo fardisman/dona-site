@@ -48,7 +48,7 @@ The title glows copper on the beat (`PROMO_TGL` → TB.w): a flash with the clic
 SCENE=box DPR=4 node tools/promo/render-soon.js 540 675 dona-box12-teaser-4x5-4k.mp4 16
 SCENE=box DPR=4 node tools/promo/render-soon.js 540 960 dona-box12-teaser-9x16-4k.mp4 16
 ```
-12 copper magnet rings (4 rows × 3, one flavour per row: macadamia, chamoq, pistachio, walnuts) light up in the
+12 copper magnet rings (lying as the box: 4 columns × 3 rows, one flavour per column: macadamia, chamoq, pistachio, walnuts) light up in the
 chocolate; each candy falls into its ring on a beat (2.0–7.5 s, every 0.5 s); chocolate pours over the box from the top
 (8–10 s); the owner's DONA logo (`assets/logo-word.webp`, as the copper title texture) lands on the drop at 12.0 s and
 glows on the beat. Page `box-high-end-teaser.html` (`PROMO_SLOTS`: 12 slots + `RG` rings). Music: "Not from Here"
