@@ -64,5 +64,8 @@ rep("/* its shadow on the field */\n", "/* its shadow on the field */\n  }\n")
 rep("const cr = p < .14 ? eo(p / .14) : p < .86 ? 1 : 1 - sm(.86, 1, p);", "const cr = window.PROMO_MAGCR ? window.PROMO_MAGCR(t) : p < .14 ? eo(p / .14) : p < .86 ? 1 : 1 - sm(.86, 1, p);")
 rep("const s = scale, cx = (r.left + w / 2) * s, cy = (VH - r.top - r.height / 2) * s, FR = w * .5 * 1.75 * s * cr, i4 = sn * 4;", "const s = scale, cx = (r.left + w / 2) * s, cy = (VH - r.top - r.height / 2) * s, FR = w * .5 * 1.75 * s * (window.PROMO_FRK ? window.PROMO_FRK * Math.max(cr, .001) : cr), i4 = sn * 4;")
 rep("sW.set([2, 1, 0, FR], i4);", "sW.set([window.PROMO_MAGVR ? window.PROMO_MAGVR(t) : 2, 1, 0, FR], i4); gl.uniform1f(gl.getUniformLocation(pr, 'NOF'), window.PROMO_FRK ? 1 : 0);")
+# promo (magnet teaser): the copper title glows on the beat (TB.w = glow from the page): lit strokes and a warm halo
+rep("   if (TA.x < 1.5) o.rgb = mix(o.rgb, tc, vis*TB.y);\n", "   if (TA.x < 1.5) o.rgb = mix(o.rgb, tc, vis*TB.y);\n   if (TA.x < 1.5 && TB.w > 0.) o.rgb += vec3(1., .5, .24)*TB.w*TB.y*(.55*vis*(.6 + .4*v.g) + .8*v.g*(1. - v.r));\n")
+rep("gl.uniform4f(uTB, tLand > 0 ? (t - tLand) / 1000 : -1, fade, tMat, 0);", "gl.uniform4f(uTB, tLand > 0 ? (t - tLand) / 1000 : -1, fade, tMat, window.PROMO_TGL ? window.PROMO_TGL(t) : 0);")
 (root / 'tools/promo/choco-promo.js').write_text(s)
 print('ok')

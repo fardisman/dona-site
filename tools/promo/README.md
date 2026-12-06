@@ -40,4 +40,5 @@ No dark field: a copper magnet ring glows in the chocolate at the centre (0.3 s 
 settles into it and lands at 4.0 s with a copper flash, the chocolate closes over it (5.2–6.7 s), and SWEET PHYSICS in
 copper (the HIGH-END title material, hence "high-end" in the page name) lands at 8.0 s. Timeline in `render-soon.js`
 (scene `magnet`) and `magnet-high-end-teaser.html`. Music: Epidemic Sound "Not from Here" (Dye O) from 68.05 s, so the
-drop hits the landing and the next bar the title; `assets/snd-magnet.mp3` click delayed to 3.96 s.
+drop hits the landing and the next bar the title; `assets/snd-magnet.mp3` clicks at 3.96 s and 7.96 s.
+The title glows copper on the beat (`PROMO_TGL` → TB.w): a flash with the click as it lands, then a pulse every beat.

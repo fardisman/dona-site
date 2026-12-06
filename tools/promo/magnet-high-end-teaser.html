@@ -34,6 +34,10 @@
  window.PROMO_MAGTAU = t => { const s = T(t); return s >= TL.land ? s - TL.land : -1; };
  window.PROMO_MAGCR = t => { const s = T(t); return sm(TL.ring, TL.ring + 1.5, s) * (1 - sm(TL.flood + .4, TL.flood + 2, s)); };
  window.PROMO_MGL = t => { const s = T(t); return (.55 * sm(TL.ring, TL.ring + 1.7, s) + .45 * sm(TL.land - .05, TL.land + .2, s)) * (1 - sm(TL.flood, TL.flood + 1.5, s)); };
+ /* the title glows on the beat: a flash with the click as it lands (8.0 s), then it keeps burning and pulses on every beat */
+ window.PROMO_TGL = t => { const s = T(t), L = TL.title; if (s < L - .05) return 0;
+  const b = s - L, ph = b - Math.floor(b / .5) * .5;
+  return sm(L - .05, L + .03, s) * (.32 + 1.6 * Math.exp(-b * 2.2) + .35 * Math.exp(-ph * 7)); };
  window.PROMO_MAGVR = t => { const s = T(t); if (s < TL.flood) return 2; const u = cl((s - TL.flood) / 1.5); return 1.08 * (1 - u * u * (3 - 2 * u)); };
 })();
 </script>
