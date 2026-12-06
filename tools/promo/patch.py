@@ -67,5 +67,26 @@ rep("sW.set([2, 1, 0, FR], i4);", "sW.set([window.PROMO_MAGVR ? window.PROMO_MAG
 # promo (magnet teaser): the copper title glows on the beat (TB.w = glow from the page): lit strokes and a warm halo
 rep("   if (TA.x < 1.5) o.rgb = mix(o.rgb, tc, vis*TB.y);\n", "   if (TA.x < 1.5) o.rgb = mix(o.rgb, tc, vis*TB.y);\n   if (TA.x < 1.5 && TB.w > 0.) o.rgb += vec3(1., .5, .24)*TB.w*TB.y*(.55*vis*(.6 + .4*v.g) + .8*v.g*(1. - v.r));\n")
 rep("gl.uniform4f(uTB, tLand > 0 ? (t - tLand) / 1000 : -1, fade, tMat, 0);", "gl.uniform4f(uTB, tLand > 0 ? (t - tLand) / 1000 : -1, fade, tMat, window.PROMO_TGL ? window.PROMO_TGL(t) : 0);")
+# promo (box teaser): 12 candy slots instead of 3, each with its own copper magnet ring (RG: radius px, glow, seconds since
+# landing), filled by the page (PROMO_SLOTS); foil candies fade in by presence; the foil texture array is loaded on request
+rep("uniform vec4 SR[3]; uniform vec4 SW[3]; uniform vec4 SX[3]; uniform vec4 SU[3];", "uniform vec4 SR[12]; uniform vec4 SW[12]; uniform vec4 SX[12]; uniform vec4 SU[12]; uniform vec4 RG[12];")
+rep(" for (int i = 0; i < 3; i++) {\n", " for (int i = 0; i < 12; i++) {\n")
+rep(" for (int i = 0; i < 3; i++) { if (i >= SN) break; o.rgb = drop(", " for (int i = 0; i < 12; i++) { if (i >= SN) break; o.rgb = drop(")
+rep("const sR = new Float32Array(12), sW = new Float32Array(12), sX = new Float32Array(12), sU = new Float32Array(12);", "const sR = new Float32Array(48), sW = new Float32Array(48), sX = new Float32Array(48), sU = new Float32Array(48), rG = new Float32Array(48);")
+rep(" vec2 nd = dv/max(length(dv), 1e-3);\n", """ vec2 nd = dv/max(length(dv), 1e-3);
+ if (RG[i].x > 0. && RG[i].y > 0.) {                 /* promo: a copper magnet ring glowing in the chocolate under this candy */
+  vec3 cu = vec3(.96, .5, .27); float rp = length(dv)/RG[i].x, tz = RG[i].z;
+  float g = RG[i].y*(.85*exp(-sq((rp - 1.)/.05)) + .22*exp(-sq((rp - 1.)/.25)));
+  if (tz >= 0.) g += 1.5*RG[i].y*exp(-sq((rp - 1.)/(.06 + .12*tz)))*exp(-tz*2.2);
+  cc = cc*(1. - .3*RG[i].y*exp(-sq((rp - 1.)/.12))) + cu*g;
+ }
+""")
+rep("if (X.y < 0.) sp *= MX.y;", "if (X.y < 0.) sp *= MX.y; else sp *= clamp(X.w, 0., 1.);")
+rep("  gl.uniform4fv(uSR, sR);", "  if (window.PROMO_SLOTS) { if (!faAsk) faLoad([...document.querySelectorAll('.promo-foil img')]); rG.fill(0); sn = faOn ? window.PROMO_SLOTS(sR, sW, sX, sU, rG, scale, VH, t, FU, faMap) : 0; gl.uniform4fv(gl.getUniformLocation(pr, 'RG'), rG); }\n  gl.uniform4fv(uSR, sR);")
+# promo: the copper title can be an image (the owner's logo) instead of the h1's text
+rep("  const node = [...tEl.childNodes].find(nd => nd.nodeType === 3); if (!node) return;", "  if (window.PROMO_TIMG) x.drawImage(window.PROMO_TIMG, tPad * k, tPad * k, r.width * k, r.height * k); else {\n  const node = [...tEl.childNodes].find(nd => nd.nodeType === 3); if (!node) return;")
+rep("   for (const [wd, wx, wy] of words) x.strokeText(wd, wx, wy); x.globalCompositeOperation = 'source-over'; }\n", "   for (const [wd, wx, wy] of words) x.strokeText(wd, wx, wy); x.globalCompositeOperation = 'source-over'; }\n  }\n")
+rep("   srcs.forEach((src, k) => faMap.set(src, k)); faOn = true;", "   srcs.forEach((src, k) => faMap.set(src, k)); faOn = true; window.PROMO_FAON = true;")
+rep(" const FU = [.51, .51, .462, .462], rise = new Map();", " if (window.PROMO_SLOTS) faLoad([...document.querySelectorAll('.promo-foil img')]);\n const FU = [.51, .51, .462, .462], rise = new Map();")
 (root / 'tools/promo/choco-promo.js').write_text(s)
 print('ok')
