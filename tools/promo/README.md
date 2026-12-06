@@ -30,3 +30,13 @@ SCENE=set  DPR=4 node tools/promo/render-soon.js 540 675 dona-ls-set-4x5-4k.mp4 
 Four round candies lift the chocolate (no foil shown) 0.4–3.7 s, sink, then SOON rises like the DONA logo (from 4.3 s).
 The SOON height map is built in the page from the text (Unbounded Light). Music: Epidemic Sound "Twisting" (Civet Cat),
 from 27.0 s so the beat drops as SOON comes up.
+
+## Teaser: magnet → SWEET PHYSICS
+```
+SCENE=magnet DPR=4 node tools/promo/render-soon.js 540 675 dona-magnet-teaser-4x5-4k.mp4 11
+SCENE=magnet DPR=4 node tools/promo/render-soon.js 540 960 dona-magnet-teaser-9x16-4k.mp4 11
+```
+The chocolate opens a magnetic field (0.6–2.4 s), a copper ring warms up in it, the gold candy (Chamoq Mayiz) falls and
+lands at 4.0 s with a copper flash; SWEET PHYSICS rises from 5.0 s (on the beat at ~6 s). Timeline in `render-soon.js`
+(scene `magnet`) and `magnet-teaser.html`. Music: Epidemic Sound "Not from Here" (Dye O) from 68.05 s, so the drop hits
+the landing; `assets/snd-magnet.mp3` click delayed to 3.96 s.

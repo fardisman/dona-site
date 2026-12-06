@@ -41,5 +41,11 @@ rep("  if (c.x > 1.5) { float d = length(q);", "  if (c.x > 2.5) { float r = c.x
 rep("fade = Math.min(1, k / .35);", "fade = (q => q * q * (3 - 2 * q))(Math.min(1, k / 1.1));")
 rep("Math.min(1, k / 1.05); lift = 1 - fl * fl;", "Math.min(1, k / 1.7); lift = 1 - fl * fl;")
 rep("sc = 1 + .45 * lift;", "sc = 1 + .22 * lift;")
+# promo (magnet teaser): the magnet cycle and its landing clock come from the page's timeline; a copper magnet ring glows in the field
+rep("Math.min(.9999, Math.max(0, (t - (window.PROMO_MAG_T0 ?? t0)) / per)),", "(window.PROMO_MAGP ? window.PROMO_MAGP(t) : Math.min(.9999, Math.max(0, (t - (window.PROMO_MAG_T0 ?? t0)) / per))),")
+rep("gl.uniform4f(uMX, FR, alpha, p >= .32 ? (p - .32) * per / 1000 : -1, lift);", "gl.uniform4f(uMX, FR, alpha, window.PROMO_MAGTAU ? window.PROMO_MAGTAU(t) : p >= .32 ? (p - .32) * per / 1000 : -1, lift); gl.uniform1f(gl.getUniformLocation(pr, 'MGL'), window.PROMO_MGL ? window.PROMO_MGL(t) : 0);")
+rep("if (X.y < 0. && MX.x > 1.) sp *= MX.y;", "if (X.y < 0.) sp *= MX.y;")
+rep("uniform vec4 MX;", "uniform float MGL; uniform vec4 MX;")
+rep("  fs += gold*.12*exp(-rr*rr*9.);", "  { vec3 cu = vec3(.96, .5, .27); float RG = .5; fs += cu*MGL*(.5*exp(-sq((rr - RG)/.028)) + .14*exp(-sq((rr - RG)/.11)));\n    if (MX.z >= 0.) fs += cu*1.4*MGL*exp(-sq((rr - RG)/(.035 + .05*MX.z)))*exp(-MX.z*2.2); }\n  fs += gold*.12*exp(-rr*rr*9.);")
 (root / 'tools/promo/choco-promo.js').write_text(s)
 print('ok')
