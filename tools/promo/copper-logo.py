@@ -6,6 +6,7 @@ from PIL import Image, ImageFilter
 from scipy.ndimage import distance_transform_edt, gaussian_filter
 src, frac, out = sys.argv[1], float(sys.argv[2]), sys.argv[3]
 SEC = float(sys.argv[4]) if len(sys.argv) > 4 else 6
+import os; BOX = os.environ.get('BOX') == '1'   # darker copper, as on the black box
 N, V = 2160, 1080                                   # still size, video size
 lg = Image.open(src).convert('RGBA'); w = int(N * frac); h = round(lg.height * w / lg.width)
 a = np.zeros((N, N)); a[(N - h)//2:(N - h)//2 + h, (N - w)//2:(N - w)//2 + w] = np.array(lg.resize((w, h), Image.LANCZOS))[..., 3] / 255
@@ -21,8 +22,9 @@ def frame(ang, pulse):
     nl = Nn @ L; nh = np.clip(Nn @ Hh, 0, 1); dft = np.clip(nl, 0, 1); spt = nh ** 48
     env = sm(-.5, .75, (Nn[..., 0] * L[0] + Nn[..., 1] * L[1]) / .62 * .94 + (Nn[..., 2] - .8) * 1.2)
     m0, m1 = np.array([.22, .09, .04]), np.array([1., .7, .48])
+    if BOX: m0, m1 = np.array([.83, .61, .42]) * .28, np.array([.83, .61, .42]) * 1.02   # the copper foil of the black box lid (#D49C6B)
     k = (.3 + .7 * env * (.55 + .45 * dft))[..., None]
-    tc = m0 + (m1 - m0) * k + np.array([1., .88, .76]) * (1.35 * spt + .22 * nh ** 10)[..., None]
+    tc = m0 + (m1 - m0) * k + np.array([1., .88, .76]) * ((.55 if BOX else 1.35) * spt + (.1 if BOX else .22) * nh ** 10)[..., None]
     g = np.array([1., .5, .24])
     bg = g * (.16 * pulse * glow0 + .1 * pulse * glow1)[..., None]       # warm light around the metal
     img = bg * (1 - a[..., None]) + tc * a[..., None]
