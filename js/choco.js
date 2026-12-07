@@ -3,7 +3,10 @@
 (function () {
  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
  const cv = document.createElement('canvas');
- const gl = cv.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'low-power' });
+ /* software rendering (no GPU, or hardware acceleration switched off: weak PCs, some Yandex/Chrome setups) would crawl:
+    then the page stays plain. ?gl=sw forces it on for testing */
+ const sw = /[?&]gl=sw/.test(location.search);
+ const gl = cv.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: !sw });
  if (!gl) { document.documentElement.classList.remove('pre-choco'); return; }
  cv.id = 'choco'; cv.setAttribute('aria-hidden', 'true');
  const VS = `#version 300 es
@@ -592,7 +595,14 @@ void main(){
  let tc = t0; try { const p = JSON.parse(sessionStorage.getItem('donaT') || 'null'); if (p && Date.now() - p.at < 60000) tc = t0 - p.el - (Date.now() - p.at); } catch (e) {}
  addEventListener('pagehide', () => { try { sessionStorage.setItem('donaT', JSON.stringify({ el: performance.now() - tc, at: Date.now() })); } catch (e) {} });
  let last = 0, slow = 0, fast = PHONE ? (navigator.hardwareConcurrency || 4) > 2 : !small;   /* start at 60 fps where the device can hold it (phones included); slow devices fall back to 30 below */
+ /* the browser can drop the GPU context (long background tab, driver reset): fall back to the plain page instead of a black screen,
+    and come back to the chocolate when the browser hands the context back */
+ let lost = false;
+ cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; cv.style.display = 'none';
+  document.documentElement.classList.remove('has-choco', 'pre-choco'); }, false);
+ cv.addEventListener('webglcontextrestored', () => { if (!document.hidden) location.reload(); else document.addEventListener('visibilitychange', () => location.reload(), { once: true }); }, false);
  function frame(t) {
+  if (lost) return;
   requestAnimationFrame(frame);
   if (!vis || t - last < (fast ? 14 : 30)) return;   /* 120 Hz screens still get 60 */
   const dt = Math.min(100, t - last); last = t;

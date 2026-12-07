@@ -8,7 +8,7 @@ a{color:inherit}img,video{display:block;max-width:100%}button{font:inherit;color
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 #paint{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 main,footer{position:relative;z-index:1}
-main{min-height:calc(100svh - 120px)}
+main{min-height:calc(100vh - 120px);min-height:calc(100svh - 120px)}
 
 /* ---------- top navigation ---------- */
 nav.top{position:fixed;top:0;left:0;right:0;z-index:30;height:58px;display:flex;align-items:center;gap:22px;padding:0 max(4vw,16px);background:rgba(26,12,5,.92);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}
@@ -64,7 +64,7 @@ section{position:relative}
 .pad{padding:clamp(80px,13vh,150px) 0}
 
 /* ---------- hero (home) ---------- */
-.hero{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:96px 18px 5vh}
+.hero{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:96px 18px 5vh}
 .hero .where{color:var(--cream);text-shadow:0 1px 8px #1a0b04;font-size:15px;margin:0 0 20px;letter-spacing:.06em}
 .hero h1{margin:0;line-height:0}.hero h1 img{width:clamp(220px,34vw,440px)}
 .hero .tag{font-size:clamp(22px,3vw,32px);font-weight:500;margin:24px 0 0;text-shadow:0 2px 18px rgba(22,10,4,.9)}
@@ -165,7 +165,7 @@ section{position:relative}
 .count b{color:#fff}
 .flav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .fl{position:relative;display:grid;justify-items:center;text-align:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 10px 14px;cursor:pointer;transition:background .2s,border-color .2s,transform .15s}
-.fl:hover{background:rgba(48,24,12,.9);border-color:color-mix(in srgb,var(--c) 60%,#232326)}
+.fl:hover{background:rgba(48,24,12,.9);border-color:rgba(240,196,138,.35);border-color:color-mix(in srgb,var(--c) 60%,#232326)}
 .fl:active{transform:scale(.97)}
 .fl img{width:62%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 8px 8px rgba(0,0,0,.5))}
 .fl b{font:500 20px/1.1 var(--serif)}
@@ -348,7 +348,7 @@ footer .credit{flex-basis:100%;margin:0;font-size:12px}
 @media(prefers-reduced-motion:reduce){.vstage img{animation:none}}
 
 /* ===== v20 polish & performance ===== */
-html{-webkit-tap-highlight-color:transparent;text-rendering:optimizeLegibility}
+html{-webkit-tap-highlight-color:transparent;text-rendering:optimizeLegibility;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* buttons: one tactile language — lift on hover, press on tap, clear focus ring */
 button,.btn,.vtabs button,.seg button,.qty button,.lang button,.flav,.slot{transition:background-color .25s ease,color .25s ease,transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease,opacity .25s ease;touch-action:manipulation}
 .btn{box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 10px 24px -12px rgba(0,0,0,.7)}
@@ -455,11 +455,11 @@ nav.top,.nav{view-transition-name:nav}
 @media(max-width:760px){.has-choco .hero h1 img{width:min(68vw,320px)}}
 
 /* ===== v40: logo-only first screen that melts on scroll; candies rising from the chocolate ===== */
-.has-choco .hero{display:block;min-height:0;height:165svh;padding:0;text-align:center}
-.has-choco .hero .stage{position:sticky;top:0;height:100svh;display:grid;place-items:center;align-content:center}
+.has-choco .hero{display:block;min-height:0;height:165vh;height:165svh;padding:0;text-align:center}
+.has-choco .hero .stage{position:sticky;top:0;height:100vh;height:100svh;display:grid;place-items:center;align-content:center}
 .has-choco .hero .tag,.has-choco .hero .sub{display:none}
 .scrollhint{display:none}
-.has-choco .scrollhint{display:block;position:absolute;left:50%;bottom:4.5svh;width:1px;height:44px;background:linear-gradient(rgba(240,205,170,0),rgba(240,205,170,.55));transform-origin:top;animation:hint 2.4s cubic-bezier(.6,0,.4,1) infinite}
+.has-choco .scrollhint{display:block;position:absolute;left:50%;bottom:4.5vh;bottom:4.5svh;width:1px;height:44px;background:linear-gradient(rgba(240,205,170,0),rgba(240,205,170,.55));transform-origin:top;animation:hint 2.4s cubic-bezier(.6,0,.4,1) infinite}
 @keyframes hint{0%{transform:scaleY(0);opacity:0}30%{opacity:1}100%{transform:scaleY(1) translateY(14px);opacity:0}}
 .lines-sec .intro{text-align:center;margin:0 auto 34px;max-width:560px}
 .lines-sec .intro .tag{margin:0;font-size:clamp(18px,1.8vw,24px);font-weight:300;color:rgba(240,214,184,.8)}
@@ -475,7 +475,7 @@ nav.top,.nav{view-transition-name:nav}
 .has-choco .home-in .lines-sec .lp{opacity:1;animation:lpj 3.2s ease-in-out infinite}
 .has-choco .home-in .lines-sec .lp.sunk{opacity:0}
 .has-choco .home-in .lines-sec .lp.emerge{animation:breakOut .9s cubic-bezier(.2,.8,.2,1) var(--rd,0s) both,lpj 3.2s ease-in-out calc(var(--rd,0s) + .9s) infinite}
-@media(prefers-reduced-motion:reduce){.has-choco .hero{height:100svh}.has-choco .lines-sec .lp.sunk{opacity:1}}
+@media(prefers-reduced-motion:reduce){.has-choco .hero{height:100vh;height:100svh}.has-choco .lines-sec .lp.sunk{opacity:1}}
 
 /* ===== type v40: Unbounded (wide, geometric — the free cousin of Neue Machina) for display, Onest for reading ===== */
 :root{--serif:"Unbounded","Neue Machina",system-ui,sans-serif;--disp:"Unbounded","Neue Machina",system-ui,sans-serif}
@@ -518,11 +518,11 @@ nav.top a{font-weight:400;letter-spacing:.06em;font-size:12.5px}
 /* HIGH-END / LIGHT SIDE titles are drawn into the chocolate; the real text stays for layout, search and screen readers */
 .has-choco h1.tgl{color:transparent!important;text-shadow:none!important;-webkit-text-fill-color:transparent;animation:none!important;transform:none!important;opacity:1!important}
 /* HIGH-END / LIGHT SIDE: first screen is only the title, centred, like the home page */
-.ttlhero{position:relative;min-height:70svh;display:grid;place-items:center;padding:110px 18px 0;text-align:center}
+.ttlhero{position:relative;min-height:70vh;min-height:70svh;display:grid;place-items:center;padding:110px 18px 0;text-align:center}
 .ttlhero h1{margin:0;max-width:14ch}
-.has-choco .ttlhero{display:block;height:165svh;min-height:0;padding:0}
-.has-choco .ttlhero .stage{position:sticky;top:0;height:100svh;display:grid;place-items:center;padding:0 4vw}
-.has-choco .ttlhero + .phead{padding-top:0;margin-top:-20svh}
+.has-choco .ttlhero{display:block;height:165vh;height:165svh;min-height:0;padding:0}
+.has-choco .ttlhero .stage{position:sticky;top:0;height:100vh;height:100svh;display:grid;place-items:center;padding:0 4vw}
+.has-choco .ttlhero + .phead{padding-top:0;margin-top:-20vh;margin-top:-20svh}
 /* the page titles never flash as plain white text: hidden until the chocolate draws them (shown again if that fails) */
 .pre-choco .ttlhero h1,.has-choco .ttlhero h1{color:transparent;-webkit-text-fill-color:transparent;text-shadow:none}
 .has-choco .ttlhero h1.tfail{color:var(--cream);-webkit-text-fill-color:currentColor}
